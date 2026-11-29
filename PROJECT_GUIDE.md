@@ -196,3 +196,42 @@ The overall report uses an explicit review policy, not an average of incompatibl
 probabilities. The separate joint model requires both an image and a title and uses actual paired examples. Its target is a historical Reddit label. A validated NLI model, primary-source retrieval, modern
 generator benchmarks and source-disjoint external tests remain necessary for a
 stronger real-world system.
+
+## Hosted accounts and integrations
+
+Set the values in [.env.example](.env.example) in the FastAPI process environment.
+The launcher inherits environment variables. For production, set
+`VERITAS_REQUIRE_SUPABASE=1` and serve the frontend and API over HTTPS on the same origin.
+
+1. Create a Supabase project and apply the SQL migration in `supabase/migrations/`
+   with Supabase CLI or the SQL editor. Use the project URL and publishable key.
+   The API validates each access token with Supabase Auth and uses that same token
+   for PostgREST reads and writes. The migration limits profiles and reports to
+   their owners with row-level security.
+2. In Supabase Auth, set the website URL and allow the application root and
+   password recovery URL (for example `http://127.0.0.1:8000/` and
+   `http://127.0.0.1:8000/?recover=1` for local testing). Enable Email and configure
+   SMTP for production confirmations. Enable Phone and configure an SMS provider
+   so the registration and sign-in forms can deliver verification codes.
+3. Enable Google under Auth providers. Register the Supabase provider callback
+   shown in the dashboard in the Google Cloud OAuth client. Enable Supabase
+   manual identity linking if users should link Google from Connected accounts.
+4. Add a Dropbox Chooser app key as `DROPBOX_APP_KEY` and allow the website's domain
+   in the Dropbox app settings. The chooser grants access to one selected file.
+   The server accepts short-lived HTTPS downloads from Dropbox domains, including
+   redirected Dropbox-hosted files, with the same 30 MB upload limit.
+5. To enable generative follow-up, run a supported model in Ollama and set
+   `VERITAS_ASSISTANT_MODEL` to its installed name. The local endpoint defaults to
+   `http://127.0.0.1:11434/api/chat`. The assistant receives bounded excerpts from
+   the current report. Without a model it retrieves relevant report passages.
+
+Raw analysis uploads are processed in memory or in a temporary decoder directory.
+Saved reports include their diagnostic excerpts and visual overlays. History can
+be turned off in preferences before running an analysis. Current session links
+follow the same access rules as history. The downloaded JSON contains the report
+contents, so share it only with the intended audience. Configure reverse-proxy
+body limits, request rate limits, and service monitoring for a public deployment.
+
+Email confirmation, phone delivery, Google account access, and Dropbox permissions
+must be tested against the configured providers before release. The application is
+usable locally without external credentials using the SQLite workspace.

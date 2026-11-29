@@ -43,15 +43,29 @@ def transcript(path):
             "language": "en-US", "seconds": duration, "engine": "Vosk small English 0.15 (pretrained)"}
 
 
-def decode_phone_recording(path):
+def media_audio_track(path, container):
     import subprocess
     from imageio_ffmpeg import get_ffmpeg_exe
     target = path.with_suffix(".wav")
     args = [get_ffmpeg_exe(), "-nostdin", "-loglevel", "error", "-protocol_whitelist", "file",
-            "-f", "mov", "-i", str(path), "-map", "0:a:0", "-vn", "-t", "120",
+            "-f", container, "-i", str(path), "-map", "0:a:0", "-vn", "-t", "120",
             "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", str(target)]
     try:
         subprocess.run(args, check=True, capture_output=True, timeout=45)
     except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
-        raise ValueError("Unable to decode the phone recording.") from exc
+        raise ValueError("Unable to decode the audio track.") from exc
     return target
+
+
+def decode_phone_recording(path):
+    return media_audio_track(path, "mov")
+
+
+def transcript_video(path):
+    if not (MODEL / "am/final.mdl").is_file():
+        return {"status": "English speech model unavailable", "text": ""}
+    container = {".mp4": "mov", ".mov": "mov", ".avi": "avi", ".webm": "matroska"}[path.suffix.lower()]
+    try:
+        return transcript(media_audio_track(path, container))
+    except (OSError, ValueError):
+        return {"status": "No decodable audio track", "text": ""}

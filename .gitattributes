@@ -7,3 +7,6 @@
 *.md text eol=lf
 *.joblib binary
 *.pt binary
+frontend/vendor/supabase-*.js -text -diff
+*.webp binary
+*.woff2 binary

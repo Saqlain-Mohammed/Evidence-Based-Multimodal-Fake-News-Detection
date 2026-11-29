@@ -1,5 +1,6 @@
 """Honest, modality-specific research workbench API. Legacy demo heads are excluded."""
 from accounts import OWNER
+import cloud_accounts
 import asyncio
 import base64
 import threading
@@ -10,21 +11,27 @@ import hashlib
 import io
 import ipaddress
 import json
+from mimetypes import guess_extension
+import os
 from pathlib import Path
 import re
 import socket
 import sqlite3
 import tempfile
 import time
-from urllib.parse import urlparse, quote
+from urllib.parse import urlparse, quote, unquote, urljoin
 import uuid
 import xml.etree.ElementTree as ET
+from zipfile import BadZipFile
 
 import numpy as np
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from PIL import Image, UnidentifiedImageError
+from pydantic import BaseModel, Field
 import requests
+import urllib3
+from report_assistant import context_for, follow_up
 
 ROOT = Path(__file__).resolve().parents[1]
 import sys
@@ -44,9 +51,14 @@ TASKS = {
     'audio': ('Synthetic audio', 'ASVspoof 2019 LA / 2021 DF', 'audio'),
 }
 MAX_BYTES = 30 * 1024 * 1024
+DOCUMENT_TYPES = {'.txt', '.md', '.docx', '.pdf'}
+IMAGE_TYPES = {'.png', '.jpg', '.jpeg', '.webp'}
+AUDIO_TYPES = {'.m4a', '.wav', '.flac', '.ogg'}
+VIDEO_TYPES = {'.mp4', '.webm', '.avi', '.mov'}
+FILE_TYPES = DOCUMENT_TYPES | IMAGE_TYPES | AUDIO_TYPES | VIDEO_TYPES
 MEDIA_LOCK = threading.Lock()
 ANALYSIS_SLOTS = asyncio.Semaphore(2)
-DB = ROOT / 'data' / 'workbench.sqlite3'
+DB = Path(os.environ.get('VERITAS_REPORTS_FILE') or ROOT / 'data' / 'workbench.sqlite3').resolve()
 
 def connection():
     DB.parent.mkdir(parents=True, exist_ok=True)
@@ -98,6 +110,11 @@ def artifact(task):
         return None
     return load_artifact(task, p.stat().st_mtime_ns)
 
+def warm_models():
+    for task in TASKS:
+        artifact(task)
+
+
 def unavailable(task, reason=None):
     return {'id':task, 'name':TASKS[task][0], 'status':'unavailable', 'probability':None,
         'verdict':'Training required', 'explanation':reason or f'No real-data checkpoint for {TASKS[task][0]}. Run the separate training pipeline with the documented dataset.'}
@@ -119,7 +136,14 @@ def text_signal(task, text):
     p = model.predict_proba([text])[0][list(model.classes_).index(1)]
     note = ('A learned article-pattern score. It does not prove that a claim is false.' if task=='fake_news' else
         'A learned writing-pattern score from HC3. AI authorship is uncertain; this is not evidence of misconduct.')
-    return signal(task, p, note)
+    passages = []
+    if task == 'ai_text':
+        blocks = re.findall(r'(?:\S+\s+){19}\S+(?:\s+\S+){0,39}', text)[:8]
+        if blocks:
+            scores = model.predict_proba(blocks)[:, list(model.classes_).index(1)]
+            passages = [{'text': block.strip(), 'probability': round(float(score), 4)}
+                        for block, score in zip(blocks, scores)]
+    return signal(task, p, note, **({'passages': passages} if task == 'ai_text' else {}))
 
 def image_tensor(raw, size):
     import torch
@@ -251,13 +275,17 @@ def decode_video(path, count=16, size=64):
     try:
         n=int(cap.get(cv2.CAP_PROP_FRAME_COUNT)); fps=cap.get(cv2.CAP_PROP_FPS)
         if n<2 or fps<=0: raise ValueError('Video has no decodable frame sequence.')
-        positions=np.linspace(0,n-1,count,dtype=int); frames=[]; times=[]
+        positions=np.linspace(0,n-1,count,dtype=int); frames={}; times=[]
         for index in positions:
-            cap.set(cv2.CAP_PROP_POS_FRAMES,int(index)); ok,frame=cap.read()
-            if not ok: raise ValueError('Unable to decode the selected video frames.')
-            frame=cv2.resize(cv2.cvtColor(frame,cv2.COLOR_BGR2RGB),(size,size))
-            frames.append(torch.from_numpy(frame.copy()).permute(2,0,1).float()/255); times.append(round(float(index/fps),2))
-        return torch.stack(frames),times
+            if index not in frames:
+                cap.set(cv2.CAP_PROP_POS_FRAMES, int(index))
+                ok, frame = cap.read()
+                if not ok:
+                    raise ValueError('Unable to decode the selected video frames.')
+                frames[index] = cv2.resize(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB), (size, size))
+            times.append(round(float(index / fps), 2))
+        samples = np.stack([frames[index] for index in positions])
+        return torch.from_numpy(samples).permute(0, 3, 1, 2).contiguous().float().div_(255), times
     finally: cap.release()
 
 def decode_audio(path, seconds=6):
@@ -276,15 +304,28 @@ def decode_audio(path, seconds=6):
     spec=torch.nn.functional.interpolate(spec,size=(128,192),mode='bilinear',align_corners=False)[0]
     return spec, min(info.duration,seconds)
 
-def audio_signal(path):
+def audio_signals(path):
     from transcription import transcript
     loaded=artifact('audio')
-    if loaded is None: return unavailable('audio')
+    conversion=artifact('voice_conversion')
+    if loaded is None and conversion is None:
+        return unavailable('audio'), None
     import torch
     a,duration=decode_audio(path)
-    if isinstance(loaded, dict):
+    features = None
+    if isinstance(loaded, dict) or conversion is not None:
         from training.audio_features import spectral_features
         features = spectral_features(a.unsqueeze(0).numpy())
+    conversion_result = None
+    if conversion is not None:
+        z = conversion['classifier'].decision_function(features).reshape(-1,1)
+        score = conversion['calibration'].predict_proba(z)[0,1]
+        conversion_result = signal('voice_conversion',score,
+            'Experimental human-source voice conversion score. This cannot identify an impersonated speaker.',
+            verdict='Experimental score')
+    if loaded is None:
+        return unavailable('audio'), conversion_result
+    if isinstance(loaded, dict):
         z = loaded['classifier'].decision_function(features).reshape(-1,1)
         p = loaded['calibration'].predict_proba(z)[0,1]
     else:
@@ -292,40 +333,106 @@ def audio_signal(path):
         with torch.inference_mode(): p=(model(a.unsqueeze(0))/blob.get('temperature',1)).sigmoid().item()
     report=json.loads((ROOT/'models/public/audio/report.json').read_text(encoding='utf-8'))
     scope=report.get('evaluation_scope','unknown')
+    import soundfile as sf
+    with sf.SoundFile(str(path)) as recording:
+        samples = recording.read(min(recording.frames, 6 * recording.samplerate),
+                                 dtype='float32', always_2d=True).mean(axis=1)
+    peaks = np.array([np.max(np.abs(chunk)) for chunk in np.array_split(samples, min(len(samples), 96))])
+    waveform = np.round(peaks / max(.001, float(peaks.max())), 3).tolist()
     scope_note=' Development model: only an internal speaker split of the original training partition has been evaluated; official unseen-attack evaluation is pending.' if scope=='internal-training-partition-only' else ''
     return signal('audio',p,'Bona-fide versus spoof risk for the first six seconds. Binary training cannot identify a speaker, distinguish cloning from synthesis, or prove a splice.'+scope_note,analyzed_seconds=duration,evaluation_scope=scope,
-        transcript=transcript(path))
+        transcript=transcript(path),waveform=waveform), conversion_result
 
-def safe_url(url):
+def public_destination(url):
     p=urlparse(url)
     if p.scheme not in ('http','https') or not p.hostname or p.username or p.password:
         raise ValueError('Use a public http or https URL without credentials.')
-    for entry in socket.getaddrinfo(p.hostname,p.port or (443 if p.scheme=='https' else 80),type=socket.SOCK_STREAM):
-        if not ipaddress.ip_address(entry[4][0]).is_global:
-            raise ValueError('Only public internet URLs are supported.')
+    port = p.port or (443 if p.scheme == 'https' else 80)
+    addresses = [entry[4][0] for entry in socket.getaddrinfo(p.hostname, port, type=socket.SOCK_STREAM)]
+    if not addresses or any(not ipaddress.ip_address(ip).is_global for ip in addresses):
+        raise ValueError('Only public internet URLs are supported.')
+    return p, port, sorted(set(addresses), key=lambda ip: ':' in ip)
+
+
+def safe_url(url):
+    public_destination(url)
     return url
 
-def public_get(url, limit=2*1024*1024):
+
+def public_get(url, limit=2*1024*1024, *, dropbox=False, include_type=False, timeout=(4, 7)):
+    deadline = time.monotonic() + 35
     for _ in range(4):
-        safe_url(url)
-        with requests.get(url,timeout=(5,8),stream=True,allow_redirects=False,headers={'User-Agent':'VeritasResearch/3.0'}) as r:
-            if r.is_redirect:
-                from urllib.parse import urljoin
-                url=urljoin(url,r.headers['Location']); continue
-            r.raise_for_status(); parts=[]; size=0
-            for b in r.iter_content(65536):
-                size+=len(b)
-                if size>limit: raise ValueError('Remote document exceeds the size limit.')
-                parts.append(b)
-            return b''.join(parts),url
+        parsed, port, addresses = public_destination(url)
+        host = parsed.hostname
+        if dropbox and (parsed.scheme != 'https' or port != 443 or not any(
+            host == domain or host.endswith('.' + domain) for domain in ('dropbox.com', 'dropboxusercontent.com')
+        )):
+            raise ValueError('Select a file directly from Dropbox.')
+        request_path = quote(parsed.path or '/', safe="/%:@!$&'()*+,;=-._~")
+        if parsed.query:
+            request_path += '?' + quote(parsed.query, safe="/?%:@!$&'()*+,;=-._~")
+        connection_timeout = urllib3.Timeout(connect=timeout[0], read=timeout[1])
+        response = None
+        for address in addresses[:3]:
+            # Pin the validated address while preserving TLS SNI and certificate validation.
+            if parsed.scheme == 'https':
+                pool = urllib3.HTTPSConnectionPool(address, port, server_hostname=host,
+                                                    assert_hostname=host, cert_reqs='CERT_REQUIRED')
+            else:
+                pool = urllib3.HTTPConnectionPool(address, port)
+            try:
+                response = pool.urlopen('GET', request_path, timeout=connection_timeout, preload_content=False,
+                                        redirect=False, retries=False,
+                                        headers={'Host': parsed.netloc, 'User-Agent': 'VeritasResearch/3.0'})
+                break
+            except (urllib3.exceptions.HTTPError, OSError):
+                pool.close()
+        if response is None:
+            raise ValueError('Could not connect to the public source.')
+        try:
+            if response.status in (301, 302, 303, 307, 308) and response.headers.get('Location'):
+                url = urljoin(url, response.headers['Location'])
+                continue
+            if not 200 <= response.status < 300:
+                raise ValueError('The public source refused the download.')
+            content_type = response.headers.get('Content-Type', '').split(';', 1)[0].strip().lower()
+            if include_type and content_type in {'text/html', 'application/xhtml+xml'}:
+                limit = min(limit, 2 * 1024 * 1024)
+            parts = bytearray()
+            for chunk in response.stream(65536, decode_content=True):
+                parts.extend(chunk)
+                if len(parts) > limit or time.monotonic() > deadline:
+                    raise ValueError('Remote download exceeded the time or size limit.')
+            return (bytes(parts), url, content_type) if include_type else (bytes(parts), url)
+        except urllib3.exceptions.HTTPError as exc:
+            raise ValueError('The public download was interrupted.') from exc
+        finally:
+            response.close()
+            pool.close()
     raise ValueError('Too many URL redirects.')
 
-def article(url):
+def article_text(data):
     from bs4 import BeautifulSoup
-    data,final=public_get(url)
     soup=BeautifulSoup(data,'html.parser')
     for t in soup(['script','style','nav','header','footer']): t.decompose()
-    return (' '.join(p.get_text(' ',strip=True) for p in soup.select('article p, main p') or soup.find_all('p')))[:50000],final
+    return (' '.join(p.get_text(' ',strip=True) for p in soup.select('article p, main p') or soup.find_all('p')))[:50000]
+
+
+def remote_submission(url):
+    data, final, content_type = public_get(url, MAX_BYTES, include_type=True)
+    filename = Path(unquote(urlparse(final).path)).name
+    extension = Path(filename).suffix.lower()
+    if content_type in {'text/html', 'application/xhtml+xml'}:
+        return article_text(data), final, None, ''
+    guessed = {'audio/mp4': '.m4a', 'audio/x-wav': '.wav', 'image/jpeg': '.jpg',
+               'audio/ogg': '.ogg', 'video/webm': '.webm',
+               'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx'}
+    mime_extension = guessed.get(content_type) or guess_extension(content_type)
+    if extension in FILE_TYPES:
+        return '', final, data, filename
+    if mime_extension in FILE_TYPES:
+        return '', final, data, 'download' + mime_extension
+    return article_text(data[:2 * 1024 * 1024]), final, None, ''
 
 @lru_cache(maxsize=1)
 def load_stance_model(modified):
@@ -357,7 +464,7 @@ def compare_claim(text, passages):
 
 
 def google_headlines(query):
-    raw,_=public_get('https://news.google.com/rss/search?q='+quote(query)+'&hl=en&gl=US&ceid=US:en')
+    raw,_=public_get('https://news.google.com/rss/search?q='+quote(query)+'&hl=en&gl=US&ceid=US:en', timeout=(2, 3))
     return [{'title':row.findtext('title',''), 'url':row.findtext('link',''),'source':row.findtext('source',''),
              'published':row.findtext('pubDate',''),'kind':'Headline'}
             for row in ET.fromstring(raw).findall('./channel/item')[:6]]
@@ -369,7 +476,7 @@ def published_fact_checks(query):
     terms=[word for word in re.findall(r"[a-zA-Z]{4,}",query.lower()) if word not in ENGLISH_STOP_WORDS]
     if not terms:return []
     url='https://www.factcheck.org/wp-json/wp/v2/posts?per_page=3&_fields=title,excerpt,link,date&search='+quote(max(terms[:8],key=len))
-    raw,_=public_get(url)
+    raw,_=public_get(url, timeout=(2, 3))
     rows=[]
     for post in json.loads(raw):
         title=BeautifulSoup(post['title']['rendered'],'html.parser').get_text(' ',strip=True)
@@ -441,11 +548,33 @@ def source_info(url):
     return info
 
 
-def execute(mode,text,url,raw,filename,reference_text,live_evidence):
+def verify_media_container(extension, data):
+    # Media decoders probe their inputs. Keep playlists and other indirect formats out.
+    if extension in {'.mp4', '.mov', '.m4a'}:
+        valid = len(data) >= 12 and data[4:8] in {b'ftyp', b'moov', b'mdat', b'free', b'wide'}
+    elif extension == '.webm':
+        valid = data.startswith(b'\x1a\x45\xdf\xa3')
+    elif extension == '.avi':
+        valid = data.startswith(b'RIFF') and data[8:12] == b'AVI '
+    elif extension == '.wav':
+        valid = data.startswith((b'RIFF', b'RF64', b'RIFX')) and data[8:12] == b'WAVE'
+    elif extension == '.flac':
+        valid = data.startswith(b'fLaC')
+    else:
+        valid = data.startswith(b'OggS')
+    if not valid:
+        raise ValueError('The file does not match the selected media format.')
+
+
+def execute(mode,text,url,raw,filename,reference_text,live_evidence,save=True,dropbox_url=''):
     started=time.monotonic(); signals=[]; ev={'status':'not_requested','items':[]}; refs=[]
-    if url and not text:
-        text,url=article(url)
-        if not text.strip(): raise ValueError('No article text could be extracted. Paste the article text instead.')
+    if dropbox_url:
+        raw,_ = public_get(dropbox_url, MAX_BYTES, dropbox=True)
+    input_kind = 'text'
+    if url and not text and not raw:
+        text,url,raw,filename = remote_submission(url)
+        if not text.strip() and raw is None:
+            raise ValueError('No article text could be extracted. Paste the article text instead.')
     if filename.lower().endswith(('.txt','.md','.docx','.pdf')) and raw:
         text=(text+'\n'+extract_document(raw,filename)).strip(); raw=None
     if reference_text.strip(): refs.append({'title':'Your comparison reference','text':reference_text})
@@ -460,7 +589,8 @@ def execute(mode,text,url,raw,filename,reference_text,live_evidence):
     else: overlap=None
     if raw:
         suffix=Path(filename).suffix.lower()
-        if suffix in ('.png','.jpg','.jpeg','.webp'):
+        if suffix in IMAGE_TYPES:
+            input_kind = 'image'
             with Image.open(io.BytesIO(raw)) as im:
                 if im.width*im.height>25_000_000: raise ValueError('Image exceeds 25 megapixels.')
                 im.verify()
@@ -468,25 +598,27 @@ def execute(mode,text,url,raw,filename,reference_text,live_evidence):
             signals.extend([image_signal('image_ai',raw),image_signal('image_manipulation',raw)])
             if text and mode in ('all','news'):
                 signals.append(paired_news_signal(text,raw))
-        elif suffix in ('.m4a','.wav','.flac','.ogg','.mp4','.webm','.avi','.mov'):
-            task='audio' if suffix in ('.m4a','.wav','.flac','.ogg') else 'video'
-            if mode not in (task,'all'): raise ValueError(f'Select {task} or combined analysis for this file.')
-            with tempfile.TemporaryDirectory(prefix='veritas-',dir=ROOT/'data') as temp:
+        elif suffix in AUDIO_TYPES | VIDEO_TYPES:
+            verify_media_container(suffix, raw)
+            task='audio' if suffix in AUDIO_TYPES else 'video'
+            input_kind = task
+            if mode not in (task,'all','news'): raise ValueError(f'Select {task} or combined analysis for this file.')
+            with tempfile.TemporaryDirectory(prefix='veritas-') as temp:
                 path=Path(temp)/('input'+suffix); path.write_bytes(raw)
                 if suffix == '.m4a':
                     from transcription import decode_phone_recording
                     path = decode_phone_recording(path)
-                media_result = audio_signal(path) if task=='audio' else video_signal(path)
+                if task == 'audio':
+                    media_result, conversion_result = audio_signals(path)
+                else:
+                    media_result, conversion_result = video_signal(path), None
+                if task == 'video' and mode == 'news':
+                    from transcription import transcript_video
+                    media_result['transcript'] = transcript_video(path)
                 signals.append(media_result)
                 signals.append(edit_signal(path,'audio_edits' if task=='audio' else 'video_edits'))
-                if task=='audio':
-                    conversion=artifact('voice_conversion')
-                    if conversion is not None:
-                        from training.audio_features import spectral_features
-                        samples,_=decode_audio(path)
-                        z=conversion['classifier'].decision_function(spectral_features(samples.unsqueeze(0).numpy())).reshape(-1,1)
-                        score=conversion['calibration'].predict_proba(z)[0,1]
-                        signals.append(signal('voice_conversion',score,'Experimental human-source voice conversion score. This cannot identify an impersonated speaker.',verdict='Experimental score'))
+                if conversion_result is not None:
+                    signals.append(conversion_result)
                 spoken = media_result.get('transcript', {}).get('text')
                 if spoken:
                     news = text_signal('fake_news', spoken)
@@ -508,10 +640,16 @@ def execute(mode,text,url,raw,filename,reference_text,live_evidence):
             'note':'Scores measure different tasks and are kept separate. A title and image supplied together receive a separate learned Fakeddit score. Other detector outputs retain their individual meanings.'},
         'limitations':['Automated scores are research signals and can be wrong.','AI-generated content may be factual; human-written content may be false.',
             'Evidence headlines are not proof of support or contradiction.'],
-        'elapsed_seconds':round(time.monotonic()-started,2)}
-    with connection() as c:
-        c.execute('INSERT INTO reports VALUES (?,?,?,?,?)',(result['id'],result['created_at'],mode,result['title'],json.dumps(result)))
-        c.execute('INSERT INTO report_owners VALUES (?,?)',(result['id'],OWNER.get()))
+        'elapsed_seconds':round(time.monotonic()-started,2), 'input_kind': input_kind, 'saved': save}
+    if save:
+        if cloud_accounts.SESSION.get():
+            cloud_accounts.reports('POST', payload={**{key: result[key] for key in ('id','created_at','mode','title')},
+                                                    'user_id': cloud_accounts.SESSION.get()[0], 'result':result},
+                                   prefer='return=minimal')
+        else:
+            with connection() as c:
+                c.execute('INSERT INTO reports VALUES (?,?,?,?,?)',(result['id'],result['created_at'],mode,result['title'],json.dumps(result)))
+                c.execute('INSERT INTO report_owners VALUES (?,?)',(result['id'],OWNER.get()))
     return result
 
 def extract_document(raw,filename):
@@ -544,33 +682,70 @@ def datasets():
 
 @router.post('/analyze')
 async def analyze(mode:str=Form('all'),text:str=Form(''),url:str=Form(''),reference_text:str=Form(''),
-                  live_evidence:bool=Form(True),file:UploadFile|None=File(None)):
+                  live_evidence:bool=Form(False),file:UploadFile|None=File(None),
+                  save:bool=Form(True),dropbox_url:str=Form(''),dropbox_name:str=Form('')):
     if mode not in ('news','text','image','video','audio','all'): raise HTTPException(400,'Unknown detector mode.')
     if len(text)>50000 or len(reference_text)>100000: raise HTTPException(413,'Text exceeds the supported length.')
+    if max(len(url), len(dropbox_url)) > 4096:
+        raise HTTPException(413,'The URL is too long.')
+    if dropbox_url and (file or url or not Path(dropbox_name).suffix.lower() in FILE_TYPES):
+        raise HTTPException(400,'Select one supported Dropbox file at a time.')
     raw=await file.read(MAX_BYTES+1) if file else None
     if raw and len(raw)>MAX_BYTES: raise HTTPException(413,'File limit is 30 MB.')
     try:
         async with ANALYSIS_SLOTS:
-            return await run_in_threadpool(execute,mode,text.strip(),url.strip(),raw,file.filename if file else '',reference_text,live_evidence)
-    except (ValueError,UnidentifiedImageError,OSError,ET.ParseError) as e:
+            filename = Path(file.filename or '').name if file else Path(dropbox_name).name
+            return await run_in_threadpool(execute,mode,text.strip(),url.strip(),raw,filename[:300],reference_text,
+                                           live_evidence,save,dropbox_url.strip())
+    except (ValueError,UnidentifiedImageError,OSError,ET.ParseError,BadZipFile) as e:
         raise HTTPException(400,str(e)) from e
 
 @router.get('/history')
 def history():
+    if cloud_accounts.SESSION.get():
+        return {'items': cloud_accounts.reports('GET', params={
+            'select':'id,created_at,mode,title','order':'created_at.desc','limit':100})}
     with connection() as c:
         rows=c.execute("SELECT r.id,created,mode,title FROM reports r LEFT JOIN report_owners o ON r.id=o.id WHERE coalesce(o.owner,'')=? ORDER BY created DESC LIMIT 100",(OWNER.get(),)).fetchall()
     return {'items':[dict(zip(['id','created_at','mode','title'],r)) for r in rows]}
 
 @router.get('/reports/{report_id}')
 def report(report_id:str):
+    if not re.fullmatch('[0-9a-f]{32}',report_id): raise HTTPException(404,'Report not found.')
+    if cloud_accounts.SESSION.get():
+        rows = cloud_accounts.reports('GET', params={'id':'eq.'+report_id,'select':'result','limit':1})
+        if not rows: raise HTTPException(404,'Report not found.')
+        return rows[0]['result']
     with connection() as c: row=c.execute("SELECT result FROM reports r LEFT JOIN report_owners o ON r.id=o.id WHERE r.id=? AND coalesce(o.owner,'')=?",(report_id,OWNER.get())).fetchone()
     if row is None: raise HTTPException(404,'Report not found.')
     return json.loads(row[0])
 
 @router.delete('/reports/{report_id}')
 def delete_report(report_id:str):
+    if not re.fullmatch('[0-9a-f]{32}',report_id): raise HTTPException(404,'Report not found.')
+    if cloud_accounts.SESSION.get():
+        rows = cloud_accounts.reports('DELETE', params={'id':'eq.'+report_id,'select':'id'},prefer='return=representation')
+        if not rows: raise HTTPException(404,'Report not found.')
+        return {'deleted':True}
     with connection() as c:
         removed = c.execute("DELETE FROM reports WHERE id=? AND coalesce((SELECT owner FROM report_owners WHERE id=reports.id),'')=?",(report_id,OWNER.get()))
         if removed.rowcount == 0: raise HTTPException(404,'Report not found.')
         c.execute('DELETE FROM report_owners WHERE id=?',(report_id,))
     return {'deleted':True}
+
+
+class ReportQuestion(BaseModel):
+    question: str = Field(min_length=2, max_length=700)
+    report_id: str | None = Field(default=None, max_length=32)
+    context: list[str] = Field(default_factory=list, max_length=24)
+
+
+@router.post('/assistant')
+def ask_report(data: ReportQuestion):
+    question = data.question.strip()
+    if len(question) < 2:
+        raise HTTPException(400, 'Enter a question about the analysis.')
+    if len(''.join(data.context)) > 12000:
+        raise HTTPException(413, 'The report excerpt is too long.')
+    facts = context_for(report(data.report_id)) if data.report_id else data.context
+    return follow_up(question, facts)

@@ -24,7 +24,7 @@ def test_workspace_entry_points_open_current_interface(client):
         assert response.url.path == '/'
         assert response.headers['cache-control'] == 'no-cache'
         assert 'data-veritas-workspace="current"' in response.text
-        assert 'Verification studio' in response.text
+        assert 'News Detector' in response.text
 
 
 def test_registry_excludes_legacy_synthetic_models(client):
@@ -54,8 +54,12 @@ def test_history_round_trip_does_not_invent_fusion(client,monkeypatch):
     assert client.get('/api/v2/reports/'+data['id']).status_code==404
 
 def test_missing_audio_has_no_fabricated_score(client,monkeypatch):
+    import soundfile as sf
     monkeypatch.setattr(w,'artifact',lambda task:None)
-    r=client.post('/api/v2/analyze',data={'mode':'audio','live_evidence':'false'},files={'file':('test.wav',b'test','audio/wav')})
+    fixture = io.BytesIO()
+    sf.write(fixture,np.zeros(16000,dtype=np.float32),16000,format='WAV')
+    r=client.post('/api/v2/analyze',data={'mode':'audio','live_evidence':'false'},
+                  files={'file':('test.wav',fixture.getvalue(),'audio/wav')})
     assert r.status_code==200
     s=r.json()['signals'][0];assert s['status']=='unavailable';assert s['probability'] is None
 
@@ -217,3 +221,68 @@ def test_video_edits_are_reported_independently(client,tmp_path):
     signals={s['id']:s for s in response.json()['signals']}
     assert signals['video']['status']==signals['video_edits']['status']=='analyzed'
     assert all(0<=t<2 for t in signals['video_edits']['candidate_seconds'])
+
+def test_private_analysis_is_not_saved_and_supports_follow_up(client):
+    passage = 'A library has announced an updated schedule. Residents can read the timetable and check the published report before sharing the story.'
+    response = client.post('/api/v2/analyze', data={
+        'mode':'text', 'text':passage, 'live_evidence':'false', 'save':'false',
+    })
+    assert response.status_code == 200
+    data = response.json()
+    assert data['saved'] is False
+    assert client.get('/api/v2/reports/' + data['id']).status_code == 404
+    answer = client.post('/api/v2/assistant',json={
+        'question':'What does the confidence score measure?',
+        'context':['AI text: Model probability 40%. The score measures writing patterns.'],
+    }).json()
+    assert 'writing patterns' in answer['answer']
+
+
+def test_media_upload_rejects_masquerading_playlist(client):
+    response = client.post('/api/v2/analyze', data={'mode':'video','live_evidence':'false'},
+                           files={'file':('bad.mp4',b'#EXTM3U\n#EXTINF:1\nlocal.mp4','video/mp4')})
+    assert response.status_code == 400
+    assert 'match the selected media' in response.json()['detail']
+
+
+def test_supabase_history_and_analysis_use_the_callers_verified_session(client,monkeypatch):
+    import cloud_accounts
+    monkeypatch.setenv('SUPABASE_URL','https://workspace.example.com')
+    monkeypatch.setenv('SUPABASE_PUBLISHABLE_KEY','sb_publishable_test')
+    caller = '3f522f20-121c-4a34-8c56-9b9c2ed1e482'
+    seen = []
+
+    def fake_request(method,path,token,**kwargs):
+        seen.append((method,path,token,kwargs))
+        if path == '/auth/v1/user':
+            return {'id':caller}
+        if method == 'GET':
+            return []
+        assert cloud_accounts.SESSION.get() == (caller,'example-user-token')
+        assert kwargs['payload']['result']['saved'] is True
+        return None
+
+    monkeypatch.setattr(cloud_accounts,'request',fake_request)
+    assert client.get('/api/v2/history').status_code == 401
+    headers = {'Authorization':'Bearer example-user-token'}
+    response = client.get('/api/v2/history',headers=headers)
+    assert response.json() == {'items':[]}
+    assert response.headers['cache-control'] == 'no-store'
+    result = client.post('/api/v2/analyze',headers=headers,data={
+        'mode':'news','text':'This is a short claim.','live_evidence':'false',
+    })
+    assert result.status_code == 200 and result.json()['saved']
+    assert [(method,path,token) for method,path,token,_ in seen] == [
+        ('GET','/auth/v1/user','example-user-token'),
+        ('GET','/rest/v1/veritas_reports','example-user-token'),
+        ('GET','/auth/v1/user','example-user-token'),
+        ('POST','/rest/v1/veritas_reports','example-user-token'),
+    ]
+
+
+def test_production_cloud_storage_fails_closed_when_unconfigured(client,monkeypatch):
+    monkeypatch.setenv('VERITAS_REQUIRE_SUPABASE','1')
+    monkeypatch.delenv('SUPABASE_URL',raising=False)
+    monkeypatch.delenv('SUPABASE_PUBLISHABLE_KEY',raising=False)
+    assert client.get('/api/config').status_code == 503
+    assert client.get('/api/v2/history').status_code == 503

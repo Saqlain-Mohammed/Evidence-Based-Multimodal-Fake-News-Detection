@@ -1,36 +1,76 @@
 """Veritas local research server. All inference uses real-data v2 checkpoints."""
+from contextlib import asynccontextmanager
 import os
 from pathlib import Path
 
 # Small inference batches share the CPU with concurrent analyses.
 os.environ.setdefault('OMP_NUM_THREADS','2')
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, RedirectResponse, JSONResponse
 from accounts import OWNER, account_db, authenticate
 from fastapi.staticfiles import StaticFiles
-from workbench import router, registry
+from workbench import router, registry, warm_models
+import cloud_accounts
 
 ROOT=Path(__file__).resolve().parents[1]
-app=FastAPI(title='Veritas content verification',version='3.0.0',
+
+
+@asynccontextmanager
+async def lifespan(app):
+    if os.getenv('VERITAS_WARM_MODELS', '1') == '1':
+        await run_in_threadpool(warm_models)
+    yield
+
+
+app=FastAPI(lifespan=lifespan,title='Veritas content verification',version='3.0.0',
     description='Independent models trained from scratch. Research signals, not proof of authenticity. Local single-user server; do not expose publicly without authentication.')
 app.add_middleware(CORSMiddleware,
     allow_origin_regex=r'^(https?://(localhost|127\.0\.0\.1)(:\d+)?|chrome-extension://[a-p]+|moz-extension://[a-zA-Z0-9-]+)$',
     allow_methods=['GET','POST','DELETE'],allow_headers=['Content-Type','Authorization'])
+
+
+@app.get('/api/config', include_in_schema=False)
+def public_config():
+    config = cloud_accounts.settings()
+    return JSONResponse({
+        'supabase': {'url': config[0], 'key': config[1]} if config else None,
+        'local_token': not config and account_db() is not None,
+        'dropbox_key': os.getenv('DROPBOX_APP_KEY', '').strip(),
+        'generative_assistant': bool(os.getenv('VERITAS_ASSISTANT_MODEL', '').strip()),
+    }, headers={'Cache-Control': 'no-store'})
+
+
 @app.middleware('http')
 async def identify(request, call_next):
-    path = account_db()
-    if path is None or not request.url.path.startswith('/api/v2/') or request.method == 'OPTIONS':
+    route = request.url.path
+    if not route.startswith('/api/v2/') or request.method == 'OPTIONS':
         return await call_next(request)
-    owner = authenticate(path,request.headers.get('Authorization',''))
-    if owner is None:
-        return JSONResponse({'detail':'A valid workspace access token is required.'},status_code=401,
-                            headers={'WWW-Authenticate':'Bearer'})
-    handle=OWNER.set(owner)
+    authorization = request.headers.get('Authorization', '')
+    cloud_handle = None
+    local_handle = None
     try:
-        return await call_next(request)
+        config = cloud_accounts.settings()
+        if config and route not in {'/api/v2/models', '/api/v2/datasets'}:
+            session = await run_in_threadpool(cloud_accounts.authenticate, authorization)
+            cloud_handle = cloud_accounts.SESSION.set(session)
+        elif not config and (path := account_db()) is not None:
+            owner = await run_in_threadpool(authenticate, path, authorization)
+            if owner is None:
+                raise HTTPException(401, 'A valid workspace access token is required.')
+            local_handle = OWNER.set(owner)
+        response = await call_next(request)
+        response.headers['Cache-Control'] = 'no-store'
+        return response
+    except HTTPException as exc:
+        return JSONResponse({'detail': exc.detail}, status_code=exc.status_code,
+                            headers={'Cache-Control': 'no-store'})
     finally:
-        OWNER.reset(handle)
+        if cloud_handle is not None:
+            cloud_accounts.SESSION.reset(cloud_handle)
+        if local_handle is not None:
+            OWNER.reset(local_handle)
 
 
 app.include_router(router)
@@ -46,7 +86,12 @@ def stats(): return RedirectResponse('/api/v2/models')
 
 @app.get('/')
 def index():
-    return FileResponse(ROOT/'frontend/index.html', headers={'Cache-Control': 'no-cache'})
+    return FileResponse(ROOT/'frontend/index.html', headers={
+        'Cache-Control': 'no-cache',
+        'X-Content-Type-Options': 'nosniff',
+        'Referrer-Policy': 'strict-origin-when-cross-origin',
+        'Content-Security-Policy': "frame-ancestors 'self'; base-uri 'self'; object-src 'none'",
+    })
 
 
 @app.get('/index.html', include_in_schema=False)
