@@ -8,11 +8,11 @@
   <title>ClaimVen — Content verification</title>
   <link rel="icon" type="image/png" sizes="32x32" href="/static/claimven-32.png">
   <link rel="apple-touch-icon" href="/static/claimven-192.png">
-  <link rel="manifest" href="/static/manifest.webmanifest?v=14">
+  <link rel="manifest" href="/static/manifest.webmanifest?v=15">
   <link rel="stylesheet" href="/static/motion.css">
-  <link rel="stylesheet" href="/static/styles.css?v=14">
+  <link rel="stylesheet" href="/static/styles.css?v=15">
   <script src="/static/theme.js"></script>
-  <script type="module" src="/static/app.js?v=14"></script>
+  <script type="module" src="/static/app.js?v=15"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -78,10 +78,11 @@
       </div>
     </div>
     <section class="shell workspace" id="detector-view" hidden>
-      <div class="page-heading"><span class="eyebrow" id="detector-family"></span><h1 id="detector-title"></h1><p id="detector-description"></p></div>
-      <nav id="detector-tabs" class="segmented" aria-label="AI detector categories" hidden></nav>
-      <aside id="recent-reports" class="recent-reports" aria-label="Recent detector reports"></aside>
-      <div class="work-grid">
+      <div class="intake-layout">
+        <header class="intake-intro"><div id="intake-icon" aria-hidden="true"></div><span class="eyebrow" id="detector-family"></span><h1 id="detector-title"></h1><p id="detector-description"></p>
+          <nav id="detector-tabs" aria-label="AI detector categories" hidden></nav>
+          <aside id="recent-reports" class="recent-reports" aria-label="Recent detector reports"></aside>
+        </header>
         <form class="surface composer" id="analysis-form">
           <div class="card-heading"><div><h2 id="input-title">Content to analyze</h2><p id="input-description"></p></div><span class="tile-icon" id="input-icon" aria-hidden="true"></span></div>
           <div id="input-tabs" class="segmented input-tabs" aria-label="Input type"></div>
@@ -90,8 +91,8 @@
           <button class="button primary run-button" id="run" type="submit"><span data-icon="scan"></span> Analyze content <span data-icon="arrow"></span></button>
           <p id="analysis-error" class="status" role="alert" hidden></p>
         </form>
-        <div id="result" aria-live="polite" aria-busy="false"></div>
       </div>
+      <div id="result" aria-live="polite" aria-busy="false"></div>
     </section>
     <section class="shell workspace" id="resource-view" hidden></section>
   </main>

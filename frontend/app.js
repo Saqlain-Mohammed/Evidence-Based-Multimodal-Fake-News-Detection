@@ -1,3 +1,4 @@
+import { reportPreview } from './findings.js';
 import { $, esc, icon, icons, renderStatus, safeLink, toast } from './dom.js';
 import { auth, initAccount } from './account.js';
 import { renderReport } from './reports.js';
@@ -93,7 +94,7 @@ function displayResult(state) {
       result.prepend(chooser);
     }
   } else {
-    result.innerHTML = empty('Your analysis will appear here','Submit content to review the scores, evidence, and next questions.');
+    result.innerHTML = reportPreview();
   }
 }
 function updateAnalyze(state) {
@@ -267,6 +268,8 @@ function renderDetector(key) {
   $('detector-title').textContent = info.name;
   $('detector-description').textContent = info.description;
   $('input-description').textContent = key === 'news' ? 'Choose how to submit the content.' : info.formats.replace('30 MB',uploadLabel());
+  $('input-title').textContent = ({news:'What claim would you like to check?',text:'Examine a piece of writing',image:'Select an image to inspect',video:'Select a video to inspect',audio:'Select a recording to inspect'})[key];
+  $('intake-icon').innerHTML = icon(info.icon);
   $('input-icon').innerHTML = icon(info.icon);
   $('detector-tabs').hidden = key === 'news';
   $('detector-tabs').innerHTML = Object.entries(detectors).slice(1).map(([name, definition]) =>
@@ -368,7 +371,12 @@ $('analysis-form').addEventListener('submit', async event => {
         displayResult(state);
         updateAnalyze(state);
         refreshRecent(key);
-        if (state.report && !state.error) $('result').scrollIntoView({block:'start'});
+        if (state.report && !state.error) {
+          const heading = $('result').querySelector('.report h2');
+          heading.tabIndex = -1;
+          heading.focus({preventScroll:true});
+          $('result').scrollIntoView({block:'start'});
+        }
       }
     } else results.forEach(item => { if (item.preview) URL.revokeObjectURL(item.preview); });
   }

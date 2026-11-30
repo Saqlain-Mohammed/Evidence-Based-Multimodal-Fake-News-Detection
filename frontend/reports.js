@@ -1,3 +1,4 @@
+import { findingsBoard } from './findings.js';
 import { $, esc, icon, safeLink, toast } from './dom.js';
 
 const percent = value => Number.isFinite(value) ? new Intl.NumberFormat(undefined,{style:'percent',maximumFractionDigits:1}).format(value) : '—';
@@ -14,43 +15,6 @@ function meter(signal) {
     (signal.influential_terms?.length ? '<details><summary>Words influencing this score</summary><p>' +
       signal.influential_terms.map(term => '<mark>' + esc(term) + '</mark>').join(' ') +
       '</p><small>Largest positive word-feature contributions in this passage.</small></details>' : '') + '</article>';
-}
-
-function findingsPanel(report) {
-  const f = report.findings;
-  if (!f) return '';
-  const p = f.model_probability;
-  const originalClass = report.input_kind === 'text' ? 'Human-written' : report.input_kind === 'image' ? 'Photographic' : 'Recorded speech';
-  let content = '<div class="finding-focus"><div><span class="eyebrow">MODEL ESTIMATE</span><h3>' +
-    esc(f.target) + '</h3><p>' + (Number.isFinite(p) ? 'Positive-class score on the training task.' : 'Insufficient applicable input.') +
-    '</p></div><strong>' + percent(p) + '</strong></div>';
-  if (f.class_comparison) {
-    const negative = 1-p;
-    content += '<div class="comparison"><h4>Model class comparison</h4><div class="balance" aria-hidden="true"><i style="width:' +
-      (100*p) + '%"></i></div><div class="balance-labels" role="group" aria-label="Inspect a model class">' +
-      [[f.target,p],[originalClass,negative]].map(([label,value]) =>
-        '<button type="button" data-class-name="' + esc(label) + '" data-class-score="' + percent(value) +
-        '" aria-pressed="false">' + esc(label) + ' <strong>' + percent(value) + '</strong></button>').join('') +
-      '</div><output class="class-readout" aria-live="polite"></output></div>';
-  }
-  if (report.plagiarism) content += '<details><summary>Originality against the reference</summary><p>' +
-    (f.originality_pct == null ? 'Supply a comparison text to measure originality.' : esc(f.originality_pct) + '% of submitted words fall outside matching five-word sequences in the supplied reference.') + '</p></details>';
-  if (report.mode === 'news' || report.mode === 'all') {
-    const signals = report.signals;
-    const field = id => percent(signals.find(row => row.id === id)?.probability);
-    const checks = [
-      ['Article pattern',field('fake_news')],['Image generation',field('image_ai')],
-      ['Source credibility',report.source?.domain ? (report.source.status + (Number.isFinite(report.source.source_score) ? ' · ' + report.source.source_score.toFixed(2) + '/1' : '')) : 'No source supplied'],
-      ['Evidence matching',report.evidence.status === 'not_requested' ? 'Lookup off' : report.evidence.items.length + ' retrieved'],
-      ['Contradiction detection',f.comparisons.length ? f.comparisons.filter(c => c.assessment === 'contradiction').length +
-        ' candidate conflicts in ' + f.comparisons.length + ' comparisons' : 'No comparable passages']
-    ];
-    content += '<details open><summary>Confidence breakdown</summary><dl class="channel-list">' +
-      checks.map(([k,v]) => '<div><dt>' + esc(k) + '</dt><dd>' + esc(v === '—' ? 'Unavailable' : v) + '</dd></div>').join('') + '</dl></details>';
-  }
-  if (f.indicators.length) content += '<details open><summary>Observed indicators</summary><ul>' +
-    f.indicators.map(item => '<li>' + esc(item) + '</li>').join('') + '</ul></details>';
-  return section('Detection findings',content);
 }
 
 function snippet(text, highlighted) {
@@ -219,12 +183,18 @@ export function renderReport(container, report, options) {
     esc(report.findings?.classification || report.verdict) + '</h2><p class="report-meta">' + esc(report.title) + '</p></div><div class="report-tools">' +
     button('Download JSON','download','download') +
     (report.saved === false ? '' : button('Copy private link','copy','link')) +
-    '</div></div><p>' + esc(report.findings?.reason || report.summary) + '</p>' + findingsPanel(report) +
+    '</div></div><p>' + esc(report.findings?.reason || report.summary) + '</p>' + findingsBoard(report) +
     section('Detector scores','<div class="metric-list">' + report.signals.map(meter).join('') + '</div>') +
     visual(report,options.preview) + (includeEvidence ? evidenceDetails(report) : '') +
     chatDetails(options.generative) + section('Interpretation','<p>' + esc(report.fusion?.note) + '</p>' +
       '<ul>' + (report.limitations || []).map(text => '<li>' + esc(text) + '</li>').join('') + '</ul>') + '</article>';
   container.querySelector('[data-report-action=download]').onclick = () => download(report);
+  const supporting = container.querySelector('.metric-list').closest('section');
+  supporting.tabIndex = -1;
+  container.querySelector('.inspect-signals').onclick = () => {
+    supporting.focus({preventScroll:true});
+    supporting.scrollIntoView({block:'start'});
+  };
   const classButtons = container.querySelectorAll('[data-class-name]');
   for (const item of classButtons) item.onclick = () => {
     for (const other of classButtons) other.setAttribute('aria-pressed',String(item === other));
