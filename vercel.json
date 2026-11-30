@@ -4,6 +4,7 @@
   "functions": {
     "vercel_entry.py": {
       "maxDuration": 120,
+      "includeFiles": "{models/public/**,data/catalog.json,backend/resources/**,frontend/**,training/*.py}",
       "excludeFiles": "{archive/**,artifacts/**,dist/**,evaluation/**,extension/**,mobile/**,preprocessing/**,supabase/**,tests/**}"
     }
   }
