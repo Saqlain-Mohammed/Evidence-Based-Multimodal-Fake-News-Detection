@@ -1,6 +1,10 @@
 .venv/
+.vercel/
+.pytest_cache/
+**/__pycache__/
 archive/
 artifacts/
+backend/artifacts/
 dist/
 evaluation/
 extension/
@@ -8,6 +12,10 @@ mobile/
 preprocessing/
 tests/
 supabase/
+training/data/
+models/*
+!models/public/
+models/public/**/split_manifest.json
 data/*
 !data/catalog.json
 .env
