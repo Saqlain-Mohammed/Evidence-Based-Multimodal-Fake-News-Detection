@@ -1,0 +1,20 @@
+project_id = "claimven"
+
+[auth]
+site_url = "https://claimven.tech"
+additional_redirect_urls = ["https://claimven.tech/", "https://claimven.tech/?recover=1"]
+enable_signup = true
+
+[auth.email]
+enable_signup = true
+enable_confirmations = true
+double_confirm_changes = true
+max_frequency = "1m"
+otp_length = 8
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
+
+[storage.vector]
+enabled = false

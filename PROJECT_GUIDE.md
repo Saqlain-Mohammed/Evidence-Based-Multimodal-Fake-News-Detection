@@ -219,7 +219,7 @@ The launcher inherits environment variables. For production, set
 4. Add a Dropbox Chooser app key as `DROPBOX_APP_KEY` and allow the website's domain
    in the Dropbox app settings. The chooser grants access to one selected file.
    The server accepts short-lived HTTPS downloads from Dropbox domains, including
-   redirected Dropbox-hosted files, with the same 30 MB upload limit.
+   redirected Dropbox-hosted files, up to 30 MiB. Signed-in browser uploads use a private Supabase bucket with a 20 MB limit.
 5. To enable generative follow-up, run a supported model in Ollama and set
    `VERITAS_ASSISTANT_MODEL` to its installed name. The local endpoint defaults to
    `http://127.0.0.1:11434/api/chat`. The assistant receives bounded excerpts from
@@ -235,3 +235,19 @@ body limits, request rate limits, and service monitoring for a public deployment
 Email confirmation, phone delivery, Google account access, and Dropbox permissions
 must be tested against the configured providers before release. The application is
 usable locally without external credentials using the SQLite workspace.
+
+
+### Reading ClaimVen reports
+
+News reports distinguish the historical article-pattern score from the factual
+verdict. A matching published claim rating can support a factual verdict.
+Conflicting or missing ratings leave the verdict inconclusive. ImageNet object
+suggestions describe image content independently of the generation and tamper heads.
+
+Text, image-generation and speech results reserve likely classifications for
+positive-class scores at or above 0.90 or at or below 0.10. The report retains
+the original scores. Experimental edit and video outputs remain candidates for
+review. The reference originality percentage is the fraction of submitted
+words outside five-word matches against the supplied reference.
+See [HC3 operating-point validation](evaluation/ai_text_decision_policy.json)
+for the measured text-detector trade-off.

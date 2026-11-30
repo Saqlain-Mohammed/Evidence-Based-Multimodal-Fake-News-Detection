@@ -11,6 +11,10 @@ def context_for(report):
         ("Summary", report.get("summary", "")),
         ("Limitations", " ".join(report.get("limitations", []))),
     ]
+    findings = report.get('findings', {})
+    if findings:
+        facts.extend([('Classification', findings['classification']), ('Reason', findings['reason']),
+                      ('Observed indicators', ' '.join(findings['indicators']))])
     for signal in report.get("signals", []):
         score = signal.get("probability")
         score_text = f" Model probability: {score:.1%}." if score is not None else ""

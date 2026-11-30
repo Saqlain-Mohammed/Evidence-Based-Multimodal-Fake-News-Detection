@@ -13,6 +13,7 @@ let changeHandler = () => {};
 let accountTab = '';
 let otpCreate = false;
 let loadError = '';
+let providers = {};
 
 export const auth = {
   get config() { return config; },
@@ -30,7 +31,7 @@ function applyTheme(preference) {
   const toggle = $('theme-toggle');
   toggle.innerHTML = icon(effective === 'dark' ? 'sun' : 'moon');
   toggle.setAttribute('aria-label', 'Switch to ' + (effective === 'dark' ? 'light' : 'dark') + ' theme');
-  document.querySelector('meta[name="theme-color"]').content = effective === 'dark' ? '#111114' : '#f7f6f9';
+  document.querySelector('meta[name="theme-color"]').content = effective === 'dark' ? '#0B0D12' : '#f6f7f9';
 }
 function localSettings() {
   const savedTheme = store('veritas-theme');
@@ -133,15 +134,15 @@ function accountContent(tab) {
     return '<ul>' + identities.map(item => '<li>' + esc(item.provider) + '</li>').join('') + '</ul>' +
       (identities.some(item => item.provider === 'google') ?
         (identities.length > 1 ? action('Disconnect Google','unlink-google') : '<p>Google is your only sign-in provider.</p>') :
-        action('Connect Google','link-google')) +
+        (providers.google ? action('Connect Google','link-google') : '')) +
       (config.dropbox_key ? '<p>Dropbox is connected per file through its chooser.</p>' : '');
   }
   const registering = tab === 'register';
   const phone = tab === 'phone' || tab === 'register-phone';
   const creating = registering || tab === 'register-phone';
-  return action('Continue with Google','google') +
+  return (providers.google ? action('Continue with Google','google') : '') +
     '<div class="segmented"><button type="button" data-auth-action="' + (creating ? 'register' : 'signin') + '" aria-pressed="' + !phone + '">Email</button>' +
-    '<button type="button" data-auth-action="' + (creating ? 'register-phone' : 'phone') + '" aria-pressed="' + phone + '">Phone</button></div>' +
+    (providers.phone ? '<button type="button" data-auth-action="' + (creating ? 'register-phone' : 'phone') + '" aria-pressed="' + phone + '">Phone</button>' : '') + '</div>' +
     (phone ? form(creating ? 'phone-create' : 'phone-login', field('Phone with country code','phone','tel','tel','required placeholder="+1 555 010 1234"') + submit('Send SMS code')) :
       form(registering ? 'register' : 'signin',
         field('Email address','email','email','email','required') +
@@ -252,6 +253,14 @@ const actions = {
   'resend-sms': async () => { await sendSms(pendingPhone,otpCreate); renderStatus($('account-status'),'A new code was requested.'); },
 };
 
+async function removeExpiredUploads(owner) {
+  const bucket = client.storage.from('claimven-inputs');
+  const {data,error} = await bucket.list(owner,{limit:100,sortBy:{column:'created_at',order:'asc'}});
+  if (error || session?.user?.id !== owner) return;
+  const expired = data.filter(file => Date.parse(file.created_at) < Date.now()-24*60*60*1000);
+  if (expired.length) await bucket.remove(expired.map(file => owner + '/' + file.name));
+}
+
 async function setSession(next, event) {
   const changed = session?.user?.id !== next?.user?.id;
   const initial = event === 'INITIAL_SESSION';
@@ -262,6 +271,7 @@ async function setSession(next, event) {
     changeHandler(true);
     const current = next?.user?.id;
     if (current) {
+      removeExpiredUploads(current).catch(() => {});
       const result = await client.from('veritas_profiles').select('display_name,theme,complete_notice,save_history,live_evidence').maybeSingle();
       if (session?.user?.id !== current) return;
       if (!result.error && result.data) setSettings(result.data);
@@ -331,6 +341,11 @@ export async function initAccount(onChange) {
     if (config.supabase) {
       await loadScript('/static/vendor/supabase-2.119.2.js');
       client = window.supabase.createClient(config.supabase.url,config.supabase.key,{auth:{flowType:'pkce'}});
+      fetch(config.supabase.url + '/auth/v1/settings',{headers:{apikey:config.supabase.key}})
+        .then(response => response.ok ? response.json() : {}).then(settings => {
+          providers = settings.external || {};
+          if (dialog.open && ['signin','connected','register'].includes(accountTab) && !body.querySelector('input:focus')) openAccount(accountTab);
+        }).catch(() => {});
       client.auth.onAuthStateChange((event,next) => {
         setTimeout(() => setSession(next,event).catch(() => toast('Account state could not be refreshed.')),0);
       });

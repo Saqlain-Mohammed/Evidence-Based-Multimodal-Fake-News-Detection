@@ -37,11 +37,13 @@ def public_config():
     config = cloud_accounts.settings()
     return JSONResponse({
         'supabase': {'url': config[0], 'key': config[1]} if config else None,
+        'guest_analysis': cloud_accounts.on_vercel() and os.getenv('VERITAS_REQUIRE_SUPABASE') != '1',
         'local_token': not config and account_db() is not None,
         'dropbox_key': os.getenv('DROPBOX_APP_KEY', '').strip(),
         'generative_assistant': bool(os.getenv('VERITAS_ASSISTANT_MODEL', '').strip()),
         'history_available': bool(config) or not cloud_accounts.on_vercel(),
         'upload_limit_bytes': direct_upload_limit(),
+        'ai_upload_limit_bytes': 20_000_000 if config else min(20_000_000, direct_upload_limit()),
     }, headers={'Cache-Control': 'no-store'})
 
 
@@ -55,7 +57,9 @@ async def identify(request, call_next):
     local_handle = None
     try:
         config = cloud_accounts.settings()
-        if config and route not in {'/api/v2/models', '/api/v2/datasets'}:
+        guest = (cloud_accounts.on_vercel() and os.getenv('VERITAS_REQUIRE_SUPABASE') != '1'
+                 and not authorization and route in {'/api/v2/analyze', '/api/v2/assistant'})
+        if config and not guest and route not in {'/api/v2/models', '/api/v2/datasets'}:
             session = await run_in_threadpool(cloud_accounts.authenticate, authorization)
             cloud_handle = cloud_accounts.SESSION.set(session)
         elif not config and cloud_accounts.on_vercel() and route.startswith('/api/v2/reports/'):

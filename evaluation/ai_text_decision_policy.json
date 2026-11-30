@@ -1,0 +1,14 @@
+{
+  "model": "ai_text",
+  "dataset": "HC3 English",
+  "split": "existing held-out question-group test split",
+  "examples": 7590,
+  "human_passages": 4905,
+  "ai_passages": 2685,
+  "binary_accuracy_at_0_5": 0.9930171277997365,
+  "positive_class_operating_points": [
+    {"threshold": 0.65, "false_positives": 14, "true_positives": 2647},
+    {"threshold": 0.90, "false_positives": 2, "true_positives": 2580}
+  ],
+  "scope": "These results measure the checked-in checkpoint on the original HC3 test split. They do not estimate performance on current generators, edited documents, or other languages."
+}

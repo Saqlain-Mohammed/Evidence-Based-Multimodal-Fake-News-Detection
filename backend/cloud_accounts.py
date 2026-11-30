@@ -71,3 +71,27 @@ def reports(method, *, params=None, payload=None, prefer=None):
     _, token = SESSION.get()
     return request(method, "/rest/v1/veritas_reports", token, params=params,
                    payload=payload, prefer=prefer)
+
+def read_upload(object_name, limit):
+    import re
+    session = SESSION.get()
+    if not session:
+        raise HTTPException(401, "Sign in to read a private upload.")
+    owner, token = session
+    if not re.fullmatch(re.escape(owner) + r"/[a-f0-9-]{36}\.[a-z0-9]{1,5}", object_name):
+        raise HTTPException(400, "Invalid private upload path.")
+    url, key = settings()
+    headers = {"Authorization": "Bearer " + token, "apikey": key}
+    try:
+        with requests.get(url + "/storage/v1/object/authenticated/claimven-inputs/" + object_name,
+                          headers=headers, stream=True, allow_redirects=False, timeout=(5, 30)) as response:
+            if response.status_code != 200:
+                raise HTTPException(400, "Private upload could not be opened.")
+            data = bytearray()
+            for chunk in response.iter_content(65536):
+                data.extend(chunk)
+                if len(data) > limit:
+                    raise HTTPException(413, "Upload exceeds 20 MB.")
+            return bytes(data)
+    except requests.RequestException as exc:
+        raise HTTPException(503, "Upload storage is temporarily unavailable.") from exc

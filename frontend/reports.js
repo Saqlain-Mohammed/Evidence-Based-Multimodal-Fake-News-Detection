@@ -10,7 +10,43 @@ function meter(signal) {
   return '<article class="metric"><div class="metric-head"><strong>' + esc(signal.name) + '</strong><span>' +
     percent(p) + '</span></div>' + (Number.isFinite(p) ? '<meter min="0" max="1" optimum="1" value="' +
     p + '" aria-label="' + esc(signal.name) + ' probability"></meter>' : '') + '<p><strong>' +
-    esc(signal.verdict) + '.</strong> ' + esc(signal.explanation) + '</p></article>';
+    esc(signal.verdict) + '.</strong> ' + esc(signal.explanation) + '</p>' +
+    (signal.influential_terms?.length ? '<details><summary>Words influencing this score</summary><p>' +
+      signal.influential_terms.map(term => '<mark>' + esc(term) + '</mark>').join(' ') +
+      '</p><small>Largest positive word-feature contributions in this passage.</small></details>' : '') + '</article>';
+}
+
+function findingsPanel(report) {
+  const f = report.findings;
+  if (!f) return '';
+  const p = f.model_probability;
+  const originalClass = report.input_kind === 'text' ? 'Human-written' : report.input_kind === 'image' ? 'Photographic' : 'Recorded speech';
+  let content = '<div class="finding-focus"><div><span class="eyebrow">MODEL ESTIMATE</span><h3>' +
+    esc(f.target) + '</h3><p>' + (Number.isFinite(p) ? 'Positive-class score on the training task.' : 'Insufficient applicable input.') +
+    '</p></div><strong>' + percent(p) + '</strong></div>';
+  if (f.class_comparison) {
+    content += '<details class="comparison"><summary>Compare the two model classes</summary><div class="balance" aria-hidden="true"><i style="width:' +
+      (100*p) + '%"></i></div><div class="balance-labels"><span>' + esc(f.target) + ' ' + percent(p) + '</span><span>' +
+      originalClass + ' ' + percent(1-p) + '</span></div></details>';
+  }
+  if (report.plagiarism) content += '<details><summary>Originality against the reference</summary><p>' +
+    (f.originality_pct == null ? 'Supply a comparison text to measure originality.' : esc(f.originality_pct) + '% of submitted words fall outside matching five-word sequences in the supplied reference.') + '</p></details>';
+  if (report.mode === 'news' || report.mode === 'all') {
+    const signals = report.signals;
+    const field = id => percent(signals.find(row => row.id === id)?.probability);
+    const checks = [
+      ['Article pattern',field('fake_news')],['Image generation',field('image_ai')],
+      ['Source credibility',report.source?.domain ? (report.source.status + (Number.isFinite(report.source.source_score) ? ' · ' + report.source.source_score.toFixed(2) + '/1' : '')) : 'No source supplied'],
+      ['Evidence matching',report.evidence.status === 'not_requested' ? 'Lookup off' : report.evidence.items.length + ' retrieved'],
+      ['Contradiction detection',f.comparisons.length ? f.comparisons.filter(c => c.assessment === 'contradiction').length +
+        ' candidate conflicts in ' + f.comparisons.length + ' comparisons' : 'No comparable passages']
+    ];
+    content += '<details open><summary>Confidence breakdown</summary><dl class="channel-list">' +
+      checks.map(([k,v]) => '<div><dt>' + esc(k) + '</dt><dd>' + esc(v === '—' ? 'Unavailable' : v) + '</dd></div>').join('') + '</dl></details>';
+  }
+  if (f.indicators.length) content += '<details open><summary>Observed indicators</summary><ul>' +
+    f.indicators.map(item => '<li>' + esc(item) + '</li>').join('') + '</ul></details>';
+  return section('Detection findings',content);
 }
 
 function snippet(text, highlighted) {
@@ -38,7 +74,7 @@ function textDetails(report) {
 function previewMarkup(type, preview) {
   if (!preview) return '';
   if (type === 'video' || type === 'audio')
-    return '<' + type + ' id="media-player" controls preload="metadata" aria-label="Submitted ' + type + '" src="' + esc(preview) + '"></' + type + '>';
+    return '<' + type + ' class="media-player" controls preload="metadata" aria-label="Submitted ' + type + '" src="' + esc(preview) + '"></' + type + '>';
   return '<img alt="Submitted image" src="' + esc(preview) + '">';
 }
 
@@ -49,7 +85,9 @@ function imageDetails(report, preview) {
   ]).filter(([,image]) => /^data:image\/(?:png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(image || ''));
   const original = previewMarkup('image', preview);
   if (!original && !overlays.length) return '';
-  return section('Image inspection', (original ? '<figure>' + original + '<figcaption>Original submission</figcaption></figure>' : '') +
+  const context = report.vision ? '<p><strong>' + esc(report.vision.subject ? 'Possible subject · ' + report.vision.subject : 'Subject uncertain') +
+    '</strong> ' + esc(report.vision.note) + '</p>' : '';
+  return section('Image inspection', context + (original ? '<figure>' + original + '<figcaption>Original submission</figcaption></figure>' : '') +
     overlays.map(([label, image, note]) => '<details><summary>' + label + '</summary><figure><img loading="lazy" src="' + image + '" alt="' + label +
       '"><figcaption>' + esc(note) + '</figcaption></figure></details>').join(''), 'media-result');
 }
@@ -99,8 +137,8 @@ function evidenceDetails(report) {
     const url = safeLink(item.url);
     return '<article class="evidence-card">' + (url ? '<a href="' + url +
       '" target="_blank" rel="noopener noreferrer">' + esc(item.title) + '</a>' : '<strong>' + esc(item.title) + '</strong>') +
-      '<p>' + esc(item.source) + (item.published ? ' · ' + esc(item.published) : '') + '</p><p>' + esc(item.passage) + '</p>' +
-      (item.comparison ? '<p>' + esc(item.stance) + '</p>' : '') + '</article>';
+      (item.verified_rating ? '<strong>Published rating · ' + esc(item.verified_rating) + '</strong>' : '') + '<p>' + esc(item.source) + (item.published ? ' · ' + esc(item.published) : '') + '</p><p>' + esc(item.passage) + '</p>' +
+      (item.comparison ? '<details><summary>' + esc(item.stance) + '</summary><blockquote>' + esc(item.comparison.claim) + '</blockquote><p>' + esc(item.comparison.passage) + '</p></details>' : '') + '</article>';
   }).join('');
   return section('Evidence & sources',
     (source.domain ? '<p><strong>' + esc(source.domain) + '</strong> · ' + esc(source.note) + '</p>' : '') +
@@ -173,10 +211,10 @@ export function renderReport(container, report, options) {
   const visual = {image:imageDetails, video:videoDetails, audio:audioDetails, text:textDetails}[type] || textDetails;
   const includeEvidence = ['news','all'].includes(report.mode) || report.evidence?.items?.length;
   container.innerHTML = '<article class="surface report"><div class="card-heading"><div><span class="eyebrow">ANALYSIS REPORT</span><h2>' +
-    esc(report.verdict) + '</h2><p class="report-meta">' + esc(report.title) + '</p></div><div class="report-tools">' +
+    esc(report.findings?.classification || report.verdict) + '</h2><p class="report-meta">' + esc(report.title) + '</p></div><div class="report-tools">' +
     button('Download JSON','download','download') +
     (report.saved === false ? '' : button('Copy private link','copy','link')) +
-    '</div></div><p>' + esc(report.summary) + '</p>' +
+    '</div></div><p>' + esc(report.findings?.reason || report.summary) + '</p>' + findingsPanel(report) +
     section('Detector scores','<div class="metric-list">' + report.signals.map(meter).join('') + '</div>') +
     visual(report,options.preview) + (includeEvidence ? evidenceDetails(report) : '') +
     chatDetails(options.generative) + section('Interpretation','<p>' + esc(report.fusion?.note) + '</p>' +
@@ -187,7 +225,7 @@ export function renderReport(container, report, options) {
     try { await navigator.clipboard.writeText(location.origin + '/#report/' + report.id); toast('Private report link copied.'); }
     catch { toast('Clipboard unavailable. Download the JSON report to share it.'); }
   };
-  const player = container.querySelector('#media-player');
+  const player = container.querySelector('.media-player');
   container.querySelectorAll('[data-seek]').forEach(button => {
     button.onclick = () => {
       if (player.error) { toast('Your browser cannot play this format.'); return; }

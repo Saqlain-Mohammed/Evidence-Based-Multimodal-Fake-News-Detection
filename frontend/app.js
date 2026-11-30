@@ -2,12 +2,15 @@ import { $, esc, icon, icons, renderStatus, safeLink, toast } from './dom.js';
 import { auth, initAccount } from './account.js';
 import { renderReport } from './reports.js';
 
+import { submitFile } from './uploads.js';
+
 const docs = '.txt,.md,.pdf,.docx';
 const images = '.png,.jpg,.jpeg,.webp';
 const videos = '.mp4,.webm,.avi,.mov';
 const audio = '.wav,.flac,.ogg,.m4a';
-const uploadLimit = () => auth.config.upload_limit_bytes || 30 * 1024 * 1024;
-const uploadLabel = () => uploadLimit() === 4_000_000 ? '4 MB' : '30 MB';
+const uploadLimit = () => active === 'news' ? Math.max(auth.config.upload_limit_bytes || 4_000_000, auth.config.supabase ? 20_000_000 : 0) :
+  auth.config.ai_upload_limit_bytes || 20_000_000;
+const uploadLabel = () => uploadLimit() === 30 * 1024 * 1024 ? '30 MB' : (uploadLimit()/1_000_000) + ' MB';
 const detectors = {
   news: { name:'News Detector', icon:'news', description:'Investigate a claim or article and compare the available evidence. Media files receive their corresponding authenticity checks.',
     tabs:['Paste text','Article URL','Upload file','Dropbox'], accept:[docs,images,videos,audio].join(','), formats:'Text, image, video, or audio · Up to 30 MB' },
@@ -39,6 +42,7 @@ function resetPrivateState() {
     state.results.forEach(item => { if (item.preview) URL.revokeObjectURL(item.preview); });
   }
   states.clear();
+  for (const id of ['result','resource-view','recent-reports','input-fields']) $(id).replaceChildren();
 }
 async function api(path, init = {}) {
   const headers = new Headers(init.headers || {});
@@ -110,6 +114,11 @@ function pickFiles(selection, state, info) {
     updateAnalyze(state);
     return;
   }
+  if (files.some(file => !file.size)) {
+    state.error = 'The selected file is empty.';
+    updateAnalyze(state);
+    return;
+  }
   if (files.some(file => file.size > uploadLimit())) {
     state.error = 'Choose a file of ' + uploadLabel() + ' or less.';
     updateAnalyze(state);
@@ -140,7 +149,13 @@ function pickDropbox(state, info) {
     },
   });
 }
+let previews = [];
+function clearPreviews() {
+  for (const url of previews) URL.revokeObjectURL(url);
+  previews = [];
+}
 function renderInputs() {
+  clearPreviews();
   const info = detectors[active];
   const state = stateFor(active);
   const host = $('input-fields');
@@ -185,6 +200,39 @@ function renderInputs() {
   const fileInput = host.querySelector('input[type=file]');
   if (fileInput) {
     const dropzone = fileInput.closest('label');
+    for (const file of state.files) {
+      const item = document.createElement('figure');
+      item.className = 'file-preview';
+      const caption = document.createElement('figcaption');
+      caption.textContent = file.name + ' · ' + new Intl.NumberFormat().format(file.size) + ' bytes';
+      const remove = document.createElement('button');
+      remove.className = 'text-link';
+      remove.type = 'button';
+      remove.textContent = 'Remove';
+      remove.setAttribute('aria-label','Remove ' + file.name);
+      remove.onclick = () => {
+        state.files = state.files.filter(selected => selected !== file);
+        state.error = '';
+        renderInputs();
+        updateAnalyze(state);
+      };
+      item.append(caption,remove);
+      const type = file.type.split('/')[0];
+      if (['video','audio','image'].includes(type)) {
+        const media = document.createElement(type === 'image' ? 'img' : type);
+        const url = URL.createObjectURL(file);
+        previews.push(url);
+        media.src = url;
+        if (type === 'image') media.alt = 'Selected image preview';
+        else { media.controls = true; media.preload = 'metadata'; }
+        item.append(media);
+      } else if (/\.(txt|md)$/i.test(file.name)) {
+        const excerpt = document.createElement('p');
+        item.append(excerpt);
+        file.slice(0,500).text().then(value => { excerpt.textContent = value; });
+      }
+      dropzone.after(item);
+    }
     fileInput.addEventListener('change', () => pickFiles(fileInput.files,state,info));
     dropzone.addEventListener('dragover', event => { event.preventDefault(); dropzone.classList.add('drag'); });
     dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag'));
@@ -194,7 +242,24 @@ function renderInputs() {
   if (dropbox) dropbox.onclick = () => pickDropbox(state,info);
 }
 
+async function refreshRecent(key) {
+  const host = $('recent-reports');
+  const version = routeVersion;
+  host.innerHTML = '<div><strong>Recent ' + esc(key) + ' reports</strong><a href="#history">View history →</a></div><p></p>';
+  const output = host.querySelector('p');
+  if (!initiated || !auth.ready || !auth.allowed || auth.config.history_available === false) {
+    output.textContent = auth.config.history_available === false ? 'Saved history is unavailable in guest mode.' : 'Sign in to see your saved reports.';
+    return;
+  }
+  output.textContent = 'Loading reports…';
+  try {
+    const {items} = await api('/history?mode=' + key + '&limit=3');
+    if (version !== routeVersion) return;
+    output.innerHTML = items.length ? items.map(row => '<a href="#report/' + esc(row.id) + '">' + esc(row.title) + '</a>').join('') : 'No saved reports for this detector yet.';
+  } catch (error) { output.textContent = error.message; }
+}
 function renderDetector(key) {
+  refreshRecent(key);
   active = key;
   const info = detectors[key];
   const state = stateFor(key);
@@ -225,11 +290,17 @@ $('input-tabs').addEventListener('click', event => {
 $('live').addEventListener('change', () => { stateFor(active).live = $('live').checked; });
 $('analysis-form').addEventListener('submit', async event => {
   event.preventDefault();
-  if (!auth.ready || !auth.allowed) { auth.open(); return; }
+  if (!auth.ready || (!auth.allowed && !auth.config.guest_analysis)) { auth.open(); return; }
   const key = active;
   const state = stateFor(key);
   if (state.request) return;
   const selectedFiles = state.tab === 'Upload file' ? state.files : [];
+  if (!auth.allowed && selectedFiles.some(file => file.size > auth.config.upload_limit_bytes)) {
+    state.error = 'Sign in to upload files larger than 4 MB.';
+    updateAnalyze(state);
+    auth.open();
+    return;
+  }
   const dropbox = state.tab === 'Dropbox' ? state.dropbox : null;
   const text = state.tab !== 'Article URL' ? state.text.trim() : '';
   const url = state.tab === 'Article URL' ? state.url.trim() : '';
@@ -245,7 +316,7 @@ $('analysis-form').addEventListener('submit', async event => {
   form.set('url', url);
   form.set('reference_text', state.reference);
   form.set('live_evidence', String(key === 'news' && state.live));
-  form.set('save', String(auth.config.history_available !== false && auth.settings.save_history));
+  form.set('save', String(auth.allowed && auth.config.history_available !== false && auth.settings.save_history));
   if (dropbox) {
     form.set('dropbox_url',dropbox.link);
     form.set('dropbox_name',dropbox.name);
@@ -260,10 +331,18 @@ $('analysis-form').addEventListener('submit', async event => {
   try {
     const failures = [];
     for (const file of (selectedFiles.length ? selectedFiles : [null])) {
-      if (file) form.set('file',file);
       const deadline = setTimeout(() => controller.abort('deadline'),180000);
       try {
-        const report = await api('/analyze',{method:'POST',body:form,signal:controller.signal});
+        const progress = value => {
+          if (active !== key || screen !== 'detector' || state.request !== controller) return;
+          const host = $('result').querySelector('.empty');
+          if (!host) return;
+          let bar = host.querySelector('progress');
+          if (!bar) { bar = document.createElement('progress'); bar.max = 1; bar.setAttribute('aria-label','File upload'); host.append(bar); }
+          if (value !== null) bar.value = value;
+          host.querySelector('h2').textContent = value === 1 ? 'Analyzing ' + file.name : 'Uploading ' + file.name;
+        };
+        const report = file ? await submitFile(file,form,api,controller.signal,progress) : await api('/analyze',{method:'POST',body:form,signal:controller.signal});
         if (state.request !== controller) return;
         results.push({report, preview:file && report.input_kind !== 'text' ? URL.createObjectURL(file) : null});
       } catch (error) {
@@ -288,6 +367,7 @@ $('analysis-form').addEventListener('submit', async event => {
       if (screen === 'detector' && active === key) {
         displayResult(state);
         updateAnalyze(state);
+        refreshRecent(key);
         if (state.report && !state.error) $('result').scrollIntoView({block:'start'});
       }
     } else results.forEach(item => { if (item.preview) URL.revokeObjectURL(item.preview); });
@@ -337,6 +417,42 @@ function renderHistory(rows) {
     '<a class="button secondary" href="#report/' + esc(row.id) + '">Open</a><button class="button secondary" type="button" data-delete="' +
     esc(row.id) + '">Delete</button></div></article>').join('');
 }
+async function historyWorkspace(content) {
+  content.innerHTML = '<div class="history-filters"><label>Search reports<input type="search" maxlength="200" placeholder="Title or filename"></label>' +
+    '<label>Detector<select><option value="">All detectors</option>' +
+    Object.keys(detectors).concat('all').map(key => '<option value="' + key + '">' + esc(modeName(key)) + '</option>').join('') +
+    '</select></label></div><div class="resource-list" aria-live="polite"></div><div class="button-row"><button class="button secondary" data-prev>Previous</button><button class="button secondary" data-next>Next</button></div>';
+  const query = content.querySelector('input'), filter = content.querySelector('select');
+  const list = content.querySelector('.resource-list'), prev = content.querySelector('[data-prev]'), next = content.querySelector('[data-next]');
+  let offset = 0, version = 0, timer;
+  async function load() {
+    const id = ++version;
+    list.textContent = 'Loading reports…';
+    prev.disabled = next.disabled = true;
+    try {
+      const params = new URLSearchParams({mode:filter.value,q:query.value.trim(),offset,limit:31});
+      const {items} = await api('/history?' + params);
+      if (id !== version || !content.isConnected) return;
+      list.innerHTML = items.length ? renderHistory(items.slice(0,30)) : query.value || filter.value ?
+        empty('No matching reports','Try another title or detector.','history') : renderHistory([]);
+      prev.disabled = offset === 0;
+      next.disabled = items.length < 31;
+    } catch (error) {
+      if (id !== version) return;
+      list.innerHTML = empty('Could not load history',error.message);
+      const retry = document.createElement('button');
+      retry.className = 'button secondary';
+      retry.textContent = 'Try again';
+      retry.onclick = load;
+      list.append(retry);
+    }
+  }
+  query.oninput = () => { ++version; offset = 0; clearTimeout(timer); timer = setTimeout(load,180); };
+  filter.onchange = () => { offset = 0; clearTimeout(timer); load(); };
+  prev.onclick = () => { offset = Math.max(0,offset-30); load(); };
+  next.onclick = () => { offset += 30; load(); };
+  await load();
+}
 resource.addEventListener('click', async event => {
   const button = event.target.closest('[data-delete]');
   if (!button || !confirm('Delete this analysis from your history?')) return;
@@ -367,11 +483,15 @@ async function renderResource(type,detail,version) {
   }
   try {
     const result = {
-      history:async () => renderHistory((await api('/history')).items),
       models:async () => renderBenchmarks(await models()),
       datasets:async () => renderCatalog((await api('/datasets')).datasets),
       report:async () => api('/reports/' + encodeURIComponent(detail)),
     };
+    if (type === 'history') {
+      if (auth.config.history_available === false) content.innerHTML = renderHistory([]);
+      else await historyWorkspace(content);
+      return;
+    }
     const output = await result[type]();
     if (version !== routeVersion) return;
     if (type === 'report') renderReport(content,output,{api,generative:auth.config.generative_assistant});
@@ -388,6 +508,7 @@ async function renderResource(type,detail,version) {
   }
 }
 function route(moveFocus = false) {
+  clearPreviews();
   const version = ++routeVersion;
   const [raw,detail] = location.hash.slice(1).split('/');
   const page = ({workspace:'news',method:'home',capabilities:'home',workflow:'home'})[raw] || raw;

@@ -52,9 +52,14 @@ to enable account-backed history. Apply the migration and allow the deployed URL
 and `/?recover=1` in Supabase Auth. Configure `DROPBOX_APP_KEY` and allow the
 deployment domain if Dropbox import is required.
 
-Direct uploads on Vercel are limited to 4 MB per file. An appropriately sized
-public media URL or a configured Dropbox import can be fetched by the API up to
-30 MB. Vercel starts models on demand to keep the homepage and health endpoint
+Authenticated browser uploads go directly to the private Supabase bucket
+`claimven-inputs` (20,000,000 bytes per file). Apply both migrations before
+deploying. The analysis API reads each object with the caller's JWT. The
+browser removes it after analysis, including on errors. A failed or interrupted
+cleanup can leave a private object. Signing in again retries removal of the oldest abandoned uploads after 24 hours. Direct multipart requests on Vercel have
+a 4 MB application limit. News URL and Dropbox imports support up to 30 MiB.
+Set `FACT_CHECK_TOOLS_KEY` to include Google-indexed publisher ratings in retrieval.
+Vercel starts models on demand to keep the homepage and health endpoint
 fast. The first analysis of a modality can take longer.
 
 ### Connect a custom domain

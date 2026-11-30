@@ -337,3 +337,47 @@ def test_vercel_guest_mode_does_not_save_reports(client, monkeypatch):
     assert client.get('/api/v2/history').json() == {'items': []}
     assert client.get('/api/v2/reports/' + report['id']).status_code == 404
     assert not w.DB.exists()
+
+
+def test_news_rating_requires_agreeing_published_claim_reviews(client,monkeypatch):
+    monkeypatch.setattr(w, 'text_signal', lambda *args: w.signal('fake_news', .99, 'Pattern score'))
+    ratings = []
+    monkeypatch.setattr(w,'evidence',lambda _: {'status':'retrieved','items':ratings})
+    def classify():
+        return client.post('/api/v2/analyze',data={'mode':'news','text':'A specific claim.',
+            'live_evidence':'true','save':'false'}).json()['findings']['classification']
+    assert classify() == 'Inconclusive'
+    ratings.append({'verified_rating':'Fake'})
+    assert classify() == 'Fake'
+    ratings.append({'verified_rating':'Genuine'})
+    assert classify() == 'Inconclusive'
+
+
+def test_report_search_mode_and_paging(client):
+    for title in ('First test headline','Second test headline'):
+        assert client.post('/api/v2/analyze',data={'mode':'news','text':title}).status_code == 200
+    assert client.get('/api/v2/history?q=FIRST&mode=news').json()['items'][0]['title'] == 'First test headline'
+    assert client.get('/api/v2/history?q=first&mode=text').json()['items'] == []
+    assert len(client.get('/api/v2/history?offset=1&limit=1').json()['items']) == 1
+
+
+def test_storage_owner_and_limit(client,monkeypatch):
+    import cloud_accounts as cloud
+    from fastapi import HTTPException
+    handle = cloud.SESSION.set(('first-user','token'))
+    try:
+        with pytest.raises(HTTPException) as error:
+            cloud.read_upload('second-user/invalid.txt',20_000_000)
+        assert error.value.status_code == 400
+    finally:
+        cloud.SESSION.reset(handle)
+    response = client.post('/api/v2/analyze',data={'mode':'text'},files={'file':('large.txt',b'a'*20_000_001)})
+    assert response.status_code == 413
+
+
+def test_reference_originality_and_short_text_abstention(client):
+    text = 'one two three four five'
+    data = client.post('/api/v2/analyze',data={'mode':'text','text':text,'reference_text':text,'save':'false'}).json()
+    assert data['findings']['originality_pct'] == 0
+    assert data['findings']['model_probability'] is None
+    assert data['findings']['classification'] == 'Inconclusive'

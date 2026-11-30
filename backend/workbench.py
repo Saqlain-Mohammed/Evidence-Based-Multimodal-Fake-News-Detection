@@ -148,7 +148,14 @@ def text_signal(task, text):
             scores = model.predict_proba(blocks)[:, list(model.classes_).index(1)]
             passages = [{'text': block.strip(), 'probability': round(float(score), 4)}
                         for block, score in zip(blocks, scores)]
-    return signal(task, p, note, **({'passages': passages} if task == 'ai_text' else {}))
+    # Word features are the first block of the fitted word/character union.
+    pipeline = model.estimator.estimator
+    vectorizer = dict(pipeline['features'].transformer_list)['word']
+    words = vectorizer.transform([text]).tocoo()
+    contributions = words.data * pipeline['classifier'].coef_[0, words.col]
+    names = vectorizer.get_feature_names_out()
+    terms = [str(names[words.col[i]]) for i in np.argsort(-contributions)[:4] if contributions[i] > 0]
+    return signal(task, p, note, influential_terms=terms, **({'passages': passages} if task == 'ai_text' else {}))
 
 def image_tensor(raw, size):
     import torch
@@ -491,13 +498,75 @@ def published_fact_checks(query):
     return rows
 
 
+def publisher_ratings(text, rows):
+    """Read machine-readable ClaimReview from relevant publisher articles."""
+    from bs4 import BeautifulSoup
+    claim = re.split(r'(?<=[.!?])\s+|\n+', text.strip(), maxsplit=1)[0]
+    normalize = lambda phrase: ' '.join(phrase.casefold().split()).rstrip('.')
+    for row in [r for r in rows if r.get('source') == 'FactCheck.org'][:2]:
+        link = row.get('url','')
+        if urlparse(link).hostname not in ('www.factcheck.org','factcheck.org'):
+            continue
+        try:
+            raw,_ = public_get(link, timeout=(2,3))
+            parsed = BeautifulSoup(raw, 'html.parser')
+            for script in parsed.find_all('script',type='application/ld+json'):
+                try:
+                    data = json.loads(script.get_text())
+                except ValueError:
+                    continue
+                nodes = data if isinstance(data,list) else [data]
+                for node in nodes:
+                    if isinstance(node,dict) and isinstance(node.get('@graph'),list):
+                        nodes.extend(node['@graph'])
+                    if not isinstance(node,dict) or node.get('@type') != 'ClaimReview':
+                        continue
+                    rating = node.get('reviewRating') or {}
+                    if not isinstance(rating,dict):
+                        continue
+                    value = str(rating.get('alternateName','')).strip().lower()
+                    quoted = str(node.get('claimReviewed',''))
+                    if value in ('true','false') and normalize(quoted) == normalize(claim):
+                        row.update(verified_rating='Genuine' if value == 'true' else 'Fake', passage=quoted)
+        except (ValueError,requests.RequestException,OSError):
+            continue
+
+
+def fact_check_ratings(text):
+    # Google indexes publishers' ClaimReview statements. Only carry a rating across
+    # when the full claim matches, preserving negation, numbers and punctuation.
+    key = os.getenv('FACT_CHECK_TOOLS_KEY')
+    if not key:
+        return []
+    claim = re.split(r'(?<=[.!?])\s+|\n+', text.strip(), maxsplit=1)[0][:1000]
+    response = requests.get('https://factchecktools.googleapis.com/v1alpha1/claims:search',
+                            params={'query':claim, 'languageCode':'en', 'pageSize':5},
+                            headers={'X-Goog-Api-Key':key}, timeout=(3,5))
+    response.raise_for_status()
+    normalize = lambda value: ' '.join(value.casefold().split()).rstrip('.')
+    rows = []
+    for item in response.json().get('claims', []):
+        if normalize(claim) != normalize(item.get('text', '')):
+            continue
+        for review in item.get('claimReview', []):
+            rating = review.get('textualRating', '').strip().lower()
+            if rating in ('true','false') and review.get('url','').startswith('https://'):
+                rows.append({'title':review.get('title') or claim, 'passage':item['text'],
+                             'verified_rating':'Genuine' if rating == 'true' else 'Fake',
+                             'source':review.get('publisher',{}).get('name','Fact checker'),
+                             'url':review['url'],'kind':'Published claim rating','published':review.get('reviewDate','')})
+    return rows
+
+
 def evidence(text):
     from sklearn.feature_extraction.text import TfidfVectorizer
     from sklearn.metrics.pairwise import cosine_similarity
     query=' '.join(re.findall(r"[\w'-]+",text)[:18])
     rows=[]
-    with ThreadPoolExecutor(max_workers=2) as pool:
+    with ThreadPoolExecutor(max_workers=3) as pool:
         searches=[pool.submit(provider,query) for provider in (google_headlines,published_fact_checks)]
+        if os.getenv('FACT_CHECK_TOOLS_KEY'):
+            searches.append(pool.submit(fact_check_ratings,text))
         for search in searches:
             try: rows.extend(search.result())
             except (requests.RequestException,ValueError,KeyError,TypeError,ET.ParseError,OSError): continue
@@ -517,6 +586,7 @@ def evidence(text):
                 row['comparison']=comparison
                 row['stance']='Experimental comparison: '+comparison['assessment']
         rows=sorted((row for row in rows if row['relevance']>=.08),key=lambda row:row['relevance'],reverse=True)
+    publisher_ratings(text, rows)
     return {'status':'retrieved' if rows else 'insufficient','items':rows,'query':query,
             'note':'Searches Google News headlines and FactCheck.org publication excerpts. Sentence relations are experimental. Read the linked source to establish what it reviewed.'}
 
@@ -532,7 +602,7 @@ def plagiarism(text, references):
         if positions:
             for i in positions: covered.update(range(i,i+5))
             matches.append({'title':ref.get('title','Reference'), 'url':ref.get('url',''),
-                'matching_shingles':len(positions),'excerpt':' '.join(ts[positions[0]:positions[0]+24])})
+                'matching_shingles':len(positions),'excerpt':' '.join(ts[positions[0]:positions[0]+5])})
     return {'status':'compared' if references else 'no_corpus','overlap_pct':round(100*len(covered)/max(1,len(ts)),1) if references else None,
         'references_checked':len(references),'matches':matches,'note':'Five-word overlap against the supplied references only. Not an internet-wide plagiarism percentage or a judgment about attribution.'}
 
@@ -580,6 +650,12 @@ def execute(mode,text,url,raw,filename,reference_text,live_evidence,save=True,dr
         text,url,raw,filename = remote_submission(url)
         if not text.strip() and raw is None:
             raise ValueError('No article text could be extracted. Paste the article text instead.')
+    allowed = {'image': IMAGE_TYPES, 'audio': AUDIO_TYPES, 'video': VIDEO_TYPES, 'text': DOCUMENT_TYPES}
+    if raw is not None and mode in allowed:
+        if len(raw) > 20_000_000:
+            raise ValueError('AI detector files must be 20 MB or smaller.')
+        if Path(filename).suffix.lower() not in allowed[mode]:
+            raise ValueError(f'Select a supported {mode} file.')
     if filename.lower().endswith(('.txt','.md','.docx','.pdf')) and raw:
         text=(text+'\n'+extract_document(raw,filename)).strip(); raw=None
     if reference_text.strip(): refs.append({'title':'Your comparison reference','text':reference_text})
@@ -597,9 +673,13 @@ def execute(mode,text,url,raw,filename,reference_text,live_evidence,save=True,dr
         if suffix in IMAGE_TYPES:
             input_kind = 'image'
             with Image.open(io.BytesIO(raw)) as im:
+                if im.format != {'.jpg':'JPEG','.jpeg':'JPEG','.png':'PNG','.webp':'WEBP'}[suffix]:
+                    raise ValueError('Image contents do not match the filename.')
                 if im.width*im.height>25_000_000: raise ValueError('Image exceeds 25 megapixels.')
                 im.verify()
             if mode not in ('image','all','news'): raise ValueError('Select image or combined analysis for an image file.')
+            from vision_context import describe_image
+            vision = describe_image(raw)
             signals.extend([image_signal('image_ai',raw),image_signal('image_manipulation',raw)])
             if text and mode in ('all','news'):
                 signals.append(paired_news_signal(text,raw))
@@ -646,6 +726,10 @@ def execute(mode,text,url,raw,filename,reference_text,live_evidence,save=True,dr
         'limitations':['Automated scores are research signals and can be wrong.','AI-generated content may be factual; human-written content may be false.',
             'Evidence headlines are not proof of support or contradiction.'],
         'elapsed_seconds':round(time.monotonic()-started,2), 'input_kind': input_kind, 'saved': save}
+    from report_findings import findings
+    result['findings'] = findings(result, text)
+    if input_kind == 'image':
+        result['vision'] = vision
     if save:
         if cloud_accounts.SESSION.get():
             cloud_accounts.reports('POST', payload={**{key: result[key] for key in ('id','created_at','mode','title')},
@@ -658,7 +742,10 @@ def execute(mode,text,url,raw,filename,reference_text,live_evidence,save=True,dr
     return result
 
 def extract_document(raw,filename):
-    if filename.lower().endswith(('.txt','.md')): return raw.decode('utf-8-sig')[:50000]
+    if filename.lower().endswith(('.txt','.md')):
+        if b'\x00' in raw:
+            raise ValueError('This file contains binary data. Upload UTF-8 text.')
+        return raw.decode('utf-8-sig')[:50000]
     if filename.lower().endswith('.pdf'):
         from pypdf import PdfReader
         reader=PdfReader(io.BytesIO(raw))
@@ -688,36 +775,55 @@ def datasets():
 @router.post('/analyze')
 async def analyze(mode:str=Form('all'),text:str=Form(''),url:str=Form(''),reference_text:str=Form(''),
                   live_evidence:bool=Form(False),file:UploadFile|None=File(None),
-                  save:bool=Form(True),dropbox_url:str=Form(''),dropbox_name:str=Form('')):
+                  save:bool=Form(True),dropbox_url:str=Form(''),dropbox_name:str=Form(''),
+                  storage_path:str=Form(''), original_name:str=Form('')):
     if mode not in ('news','text','image','video','audio','all'): raise HTTPException(400,'Unknown detector mode.')
     if len(text)>50000 or len(reference_text)>100000: raise HTTPException(413,'Text exceeds the supported length.')
     if max(len(url), len(dropbox_url)) > 4096:
         raise HTTPException(413,'The URL is too long.')
     if dropbox_url and (file or url or not Path(dropbox_name).suffix.lower() in FILE_TYPES):
         raise HTTPException(400,'Select one supported Dropbox file at a time.')
-    limit = direct_upload_limit()
+    ai_mode = mode in ('text','image','video','audio')
+    limit = min(direct_upload_limit(), 20_000_000) if ai_mode else direct_upload_limit()
+    if storage_path and (file or dropbox_url or url or not original_name or
+                         Path(storage_path).suffix.lower() != Path(original_name).suffix.lower() or
+                         Path(original_name).suffix.lower() not in FILE_TYPES):
+        raise HTTPException(400, 'Invalid stored submission.')
     raw = await file.read(limit + 1) if file else None
     if raw and len(raw) > limit:
-        raise HTTPException(413, f'File limit is {4 if cloud_accounts.on_vercel() else 30} MB.')
+        raise HTTPException(413, f'File exceeds the direct upload limit of {limit:,} bytes.')
     if cloud_accounts.on_vercel() and not cloud_accounts.SESSION.get():
         save = False
     try:
         async with ANALYSIS_SLOTS:
             filename = Path(file.filename or '').name if file else Path(dropbox_name).name
+            if storage_path:
+                filename = Path(original_name).name
+                raw = await run_in_threadpool(cloud_accounts.read_upload, storage_path, 20_000_000)
+            if (file or storage_path) and not raw:
+                raise ValueError('The selected file is empty.')
             return await run_in_threadpool(execute,mode,text.strip(),url.strip(),raw,filename[:300],reference_text,
                                            live_evidence,save,dropbox_url.strip())
     except (ValueError,UnidentifiedImageError,OSError,ET.ParseError,BadZipFile) as e:
         raise HTTPException(400,str(e)) from e
 
 @router.get('/history')
-def history():
+def history(mode:str='', offset:int=0, limit:int=100, q:str=''):
+    if mode and mode not in ('text','news','video','audio','image','all'):
+        raise HTTPException(400,'Unknown history filter.')
+    if len(q) > 200:
+        raise HTTPException(400,'Search is limited to 200 characters.')
+    if offset < 0 or not 1 <= limit <= 100:
+        raise HTTPException(400,'Invalid history page.')
+    escaped = q.replace(chr(92),chr(92)*2).replace('%',chr(92)+'%').replace('_',chr(92)+'_')
     if cloud_accounts.SESSION.get():
         return {'items': cloud_accounts.reports('GET', params={
-            'select':'id,created_at,mode,title','order':'created_at.desc','limit':100})}
+            'select':'id,created_at,mode,title','order':'created_at.desc,id.desc','limit':limit,'offset':offset, **({'mode':'eq.'+mode} if mode else {}),
+            **({'title':'ilike.%'+escaped+'%'} if q else {})})}
     if cloud_accounts.on_vercel():
         return {'items': []}
     with connection() as c:
-        rows=c.execute("SELECT r.id,created,mode,title FROM reports r LEFT JOIN report_owners o ON r.id=o.id WHERE coalesce(o.owner,'')=? ORDER BY created DESC LIMIT 100",(OWNER.get(),)).fetchall()
+        rows=c.execute("SELECT r.id,created,mode,title FROM reports r LEFT JOIN report_owners o ON r.id=o.id WHERE coalesce(o.owner,'')=? AND (?='' OR mode=?) AND instr(lower(title),lower(?))>0 ORDER BY created DESC,r.id DESC LIMIT ? OFFSET ?",(OWNER.get(),mode,mode,q,limit,offset)).fetchall()
     return {'items':[dict(zip(['id','created_at','mode','title'],r)) for r in rows]}
 
 @router.get('/reports/{report_id}')

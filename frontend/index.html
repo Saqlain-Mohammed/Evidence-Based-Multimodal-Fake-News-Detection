@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#111114">
+  <meta name="theme-color" content="#0B0D12">
   <meta name="description" content="Verify news and inspect AI-generated or manipulated media with ClaimVen.">
   <title>ClaimVen — Content verification</title>
   <link rel="icon" type="image/png" sizes="32x32" href="/static/claimven-32.png">
   <link rel="apple-touch-icon" href="/static/claimven-192.png">
-  <link rel="manifest" href="/static/manifest.webmanifest?v=13">
+  <link rel="manifest" href="/static/manifest.webmanifest?v=14">
   <link rel="stylesheet" href="/static/motion.css">
-  <link rel="stylesheet" href="/static/styles.css?v=13">
+  <link rel="stylesheet" href="/static/styles.css?v=14">
   <script src="/static/theme.js"></script>
-  <script type="module" src="/static/app.js?v=13"></script>
+  <script type="module" src="/static/app.js?v=14"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -37,9 +37,9 @@
     <div id="home-view">
       <section class="hero shell" aria-labelledby="hero-title">
         <div class="hero-content">
-          <span class="eyebrow"><span class="eyebrow-dot"></span> EVIDENCE-FIRST VERIFICATION</span>
-          <h1 id="hero-title">See beyond<br><span>the surface.</span></h1>
-          <p>Investigate news, trace the evidence, and inspect text, images, video, and audio for signs of AI generation or manipulation.</p>
+          <span class="eyebrow"><span class="eyebrow-dot"></span> CONTENT VERIFICATION</span>
+          <h1 id="hero-title">Trace claims.<br><span>Inspect media.</span></h1>
+          <p>Check a news claim against published sources, or inspect a file for signs of generation and editing.</p>
           <div class="button-row">
             <a class="button primary" href="#news"><span data-icon="scan"></span> Verify news <span data-icon="arrow"></span></a>
             <a class="button secondary" href="#ai/text">Explore AI detectors <span data-icon="arrow-up"></span></a>
@@ -57,7 +57,7 @@
           <div><dt data-icon="link"></dt><dd><strong>Source-linked evidence</strong><span>Read the reporting behind a result</span></dd></div>
         </dl>
         <section class="home-section" id="capabilities" aria-labelledby="capability-title">
-          <div class="section-heading"><div><span class="eyebrow">CAPABILITIES</span><h2 id="capability-title">Investigate from every angle.</h2></div><a href="#models" class="text-link">See model benchmarks <span data-icon="arrow-up"></span></a></div>
+          <div class="section-heading"><div><span class="eyebrow">CAPABILITIES</span><h2 id="capability-title">Choose what to examine.</h2></div><a href="#models" class="text-link">See model benchmarks <span data-icon="arrow-up"></span></a></div>
           <div class="bento">
             <a href="#news" class="tile tile-news"><div class="tile-icon" data-icon="news"></div><div><h3>Verify news and claims</h3><p>Submit an article, link, or file. Examine credibility signals and compare claims with source excerpts.</p></div><span class="tile-arrow" data-icon="arrow-up"></span></a>
             <a href="#ai/text" class="tile"><div class="tile-icon" data-icon="text"></div><div><h3>Inspect writing</h3><p>Compare passages and check overlap against a reference.</p></div><span class="tile-arrow" data-icon="arrow-up"></span></a>
@@ -67,11 +67,11 @@
           </div>
         </section>
         <section class="home-section" id="workflow" aria-labelledby="workflow-title">
-          <div class="section-heading"><div><span class="eyebrow">WORKFLOW</span><h2 id="workflow-title">From input to informed judgment.</h2></div></div>
+          <div class="section-heading"><div><span class="eyebrow">WORKFLOW</span><h2 id="workflow-title">How a verification works.</h2></div></div>
           <ol class="workflow">
-            <li><span data-icon="upload"></span><h3>Submit content</h3><p>Paste text, enter a public URL, or select a supported file.</p></li>
-            <li><span data-icon="scan"></span><h3>Run the analysis</h3><p>ClaimVen extracts usable content and runs the relevant detectors.</p></li>
-            <li><span data-icon="evidence"></span><h3>Review the evidence</h3><p>Explore scores and their limits, open cited sources, and ask follow-up questions.</p></li>
+            <li><span data-icon="upload"></span><details><summary>Submit content</summary><p>Paste text, enter a public URL, or select a supported file.</p></details></li>
+            <li><span data-icon="scan"></span><details><summary>Run the analysis</summary><p>ClaimVen extracts usable content and runs the relevant detectors.</p></details></li>
+            <li><span data-icon="evidence"></span><details><summary>Review the evidence</summary><p>Explore scores and their limits, open cited sources, and ask follow-up questions.</p></details></li>
           </ol>
           <a href="#news" class="button primary">Start a verification <span data-icon="arrow"></span></a>
         </section>
@@ -80,6 +80,7 @@
     <section class="shell workspace" id="detector-view" hidden>
       <div class="page-heading"><span class="eyebrow" id="detector-family"></span><h1 id="detector-title"></h1><p id="detector-description"></p></div>
       <nav id="detector-tabs" class="segmented" aria-label="AI detector categories" hidden></nav>
+      <aside id="recent-reports" class="recent-reports" aria-label="Recent detector reports"></aside>
       <div class="work-grid">
         <form class="surface composer" id="analysis-form">
           <div class="card-heading"><div><h2 id="input-title">Content to analyze</h2><p id="input-description"></p></div><span class="tile-icon" id="input-icon" aria-hidden="true"></span></div>
