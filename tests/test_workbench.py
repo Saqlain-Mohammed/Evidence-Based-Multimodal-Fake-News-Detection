@@ -318,3 +318,22 @@ def test_public_samples(client, monkeypatch, mode, text_file, media, expected):
     for item in signals.values():
         assert item["status"] == "analyzed"
         assert 0 <= item["probability"] <= 1
+
+
+def test_vercel_guest_mode_does_not_save_reports(client, monkeypatch):
+    monkeypatch.setenv('VERCEL', '1')
+    monkeypatch.delenv('SUPABASE_URL', raising=False)
+    monkeypatch.delenv('SUPABASE_PUBLISHABLE_KEY', raising=False)
+    monkeypatch.delenv('VERITAS_REQUIRE_SUPABASE', raising=False)
+    config = client.get('/api/config').json()
+    assert config['history_available'] is False
+    assert config['upload_limit_bytes'] == 4_000_000
+    report_response = client.post('/api/v2/analyze', data={
+        'mode': 'news', 'text': 'This is a short claim.', 'save': 'true',
+    })
+    assert report_response.status_code == 200
+    report = report_response.json()
+    assert report['saved'] is False
+    assert client.get('/api/v2/history').json() == {'items': []}
+    assert client.get('/api/v2/reports/' + report['id']).status_code == 404
+    assert not w.DB.exists()

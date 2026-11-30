@@ -33,3 +33,26 @@ Online evidence is opt-in and requires outbound access to `news.google.com` and
 any redirects. Local analysis uses the included checkpoints. If the platform
 needs to defer checkpoint loading until the first request, set
 `VERITAS_WARM_MODELS=0`.
+
+## Deploy on Vercel
+
+Deploy from the repository root with the Vercel CLI. Vercel gives FastAPI the
+website and API routes, while the Linux dependency lock selects the CPU-only
+Torch wheel and excludes training-only packages. If the account prompts you
+to enable Large Functions, enable it before retrying the deployment.
+
+```sh
+vercel deploy --prod
+```
+
+Without Supabase credentials the Vercel deployment runs analyses in guest mode.
+Reports stay in the current page and can be downloaded. Set `SUPABASE_URL`,
+`SUPABASE_PUBLISHABLE_KEY`, and `VERITAS_REQUIRE_SUPABASE=1` on the Vercel project
+to enable account-backed history. Apply the migration and allow the deployed URL
+and `/?recover=1` in Supabase Auth. Configure `DROPBOX_APP_KEY` and allow the
+deployment domain if Dropbox import is required.
+
+Direct uploads on Vercel are limited to 4 MB per file. An appropriately sized
+public media URL or a configured Dropbox import can be fetched by the API up to
+30 MB. Vercel starts models on demand to keep the homepage and health endpoint
+fast. The first analysis of a modality can take longer.

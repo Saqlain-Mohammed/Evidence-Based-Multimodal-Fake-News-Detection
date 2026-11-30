@@ -6,6 +6,8 @@ const docs = '.txt,.md,.pdf,.docx';
 const images = '.png,.jpg,.jpeg,.webp';
 const videos = '.mp4,.webm,.avi,.mov';
 const audio = '.wav,.flac,.ogg,.m4a';
+const uploadLimit = () => auth.config.upload_limit_bytes || 30 * 1024 * 1024;
+const uploadLabel = () => uploadLimit() === 4_000_000 ? '4 MB' : '30 MB';
 const detectors = {
   news: { name:'News Detector', icon:'news', description:'Investigate a claim or article and compare the available evidence. Media files receive their corresponding authenticity checks.',
     tabs:['Paste text','Article URL','Upload file','Dropbox'], accept:[docs,images,videos,audio].join(','), formats:'Text, image, video, or audio · Up to 30 MB' },
@@ -108,8 +110,8 @@ function pickFiles(selection, state, info) {
     updateAnalyze(state);
     return;
   }
-  if (files.some(file => file.size > 30 * 1024 * 1024)) {
-    state.error = 'Choose a file of 30 MB or less.';
+  if (files.some(file => file.size > uploadLimit())) {
+    state.error = 'Choose a file of ' + uploadLabel() + ' or less.';
     updateAnalyze(state);
     return;
   }
@@ -158,7 +160,7 @@ function renderInputs() {
   } else if (state.tab === 'Upload file') {
     html = '<label class="drop-zone"><span>' + icon('upload') + '</span><strong>' +
       (state.files.length ? esc(state.files.length === 1 ? state.files[0].name : state.files.length + ' files selected') : 'Choose or drop files') +
-      '</strong><small>' + esc(info.formats) + ' each</small><input type="file" multiple name="file" accept="' +
+      '</strong><small>' + esc(info.formats.replace('30 MB',uploadLabel())) + ' each</small><input type="file" multiple name="file" accept="' +
       esc(info.accept) + '" aria-label="Choose files"></label>';
   } else if (auth.config.dropbox_key) {
     html = '<button type="button" id="choose-dropbox" class="button secondary">' + icon('download') + ' Choose from Dropbox</button>' +
@@ -199,7 +201,7 @@ function renderDetector(key) {
   $('detector-family').textContent = key === 'news' ? 'CONTENT VERIFICATION' : 'AI & MEDIA FORENSICS';
   $('detector-title').textContent = info.name;
   $('detector-description').textContent = info.description;
-  $('input-description').textContent = key === 'news' ? 'Choose how to submit the content.' : info.formats;
+  $('input-description').textContent = key === 'news' ? 'Choose how to submit the content.' : info.formats.replace('30 MB',uploadLabel());
   $('input-icon').innerHTML = icon(info.icon);
   $('detector-tabs').hidden = key === 'news';
   $('detector-tabs').innerHTML = Object.entries(detectors).slice(1).map(([name, definition]) =>
@@ -243,7 +245,7 @@ $('analysis-form').addEventListener('submit', async event => {
   form.set('url', url);
   form.set('reference_text', state.reference);
   form.set('live_evidence', String(key === 'news' && state.live));
-  form.set('save', String(auth.settings.save_history));
+  form.set('save', String(auth.config.history_available !== false && auth.settings.save_history));
   if (dropbox) {
     form.set('dropbox_url',dropbox.link);
     form.set('dropbox_name',dropbox.name);
@@ -326,6 +328,9 @@ function renderBenchmarks(data) {
   }).join('');
 }
 function renderHistory(rows) {
+  if (auth.config.history_available === false) {
+    return empty('Guest analyses are temporary','Download a report before leaving the results page. Hosted history becomes available when account storage is configured.','history');
+  }
   if (!rows.length) return empty('No saved analyses','Run a detector with history enabled to save a report.','history');
   return rows.map(row => '<article class="resource-row surface"><div><h2>' + esc(row.title) + '</h2><p>' +
     esc(modeName(row.mode)) + ' · ' + esc(new Date(row.created_at).toLocaleString()) + '</p></div><div class="report-tools">' +

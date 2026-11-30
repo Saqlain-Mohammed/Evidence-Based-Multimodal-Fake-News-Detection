@@ -12,6 +12,10 @@ import requests
 SESSION = ContextVar("supabase_session", default=None)
 
 
+def on_vercel():
+    return os.getenv("VERCEL") == "1"
+
+
 def settings():
     url = os.getenv("SUPABASE_URL", "").strip().rstrip("/")
     key = os.getenv("SUPABASE_PUBLISHABLE_KEY", "").strip()

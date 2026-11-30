@@ -11,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, RedirectResponse, JSONResponse
 from accounts import OWNER, account_db, authenticate
 from fastapi.staticfiles import StaticFiles
-from workbench import router, registry, warm_models
+from workbench import router, registry, warm_models, direct_upload_limit
 import cloud_accounts
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -19,7 +19,8 @@ ROOT=Path(__file__).resolve().parents[1]
 
 @asynccontextmanager
 async def lifespan(app):
-    if os.getenv('VERITAS_WARM_MODELS', '1') == '1':
+    default = '0' if cloud_accounts.on_vercel() else '1'
+    if os.getenv('VERITAS_WARM_MODELS', default) == '1':
         await run_in_threadpool(warm_models)
     yield
 
@@ -39,6 +40,8 @@ def public_config():
         'local_token': not config and account_db() is not None,
         'dropbox_key': os.getenv('DROPBOX_APP_KEY', '').strip(),
         'generative_assistant': bool(os.getenv('VERITAS_ASSISTANT_MODEL', '').strip()),
+        'history_available': bool(config) or not cloud_accounts.on_vercel(),
+        'upload_limit_bytes': direct_upload_limit(),
     }, headers={'Cache-Control': 'no-store'})
 
 
@@ -55,6 +58,8 @@ async def identify(request, call_next):
         if config and route not in {'/api/v2/models', '/api/v2/datasets'}:
             session = await run_in_threadpool(cloud_accounts.authenticate, authorization)
             cloud_handle = cloud_accounts.SESSION.set(session)
+        elif not config and cloud_accounts.on_vercel() and route.startswith('/api/v2/reports/'):
+            raise HTTPException(404, 'Report not found.')
         elif not config and (path := account_db()) is not None:
             owner = await run_in_threadpool(authenticate, path, authorization)
             if owner is None:

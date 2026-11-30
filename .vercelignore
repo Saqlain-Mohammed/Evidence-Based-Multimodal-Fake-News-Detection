@@ -1,0 +1,14 @@
+.venv/
+archive/
+artifacts/
+dist/
+evaluation/
+extension/
+mobile/
+preprocessing/
+tests/
+supabase/
+data/*
+!data/catalog.json
+.env
+.env.*

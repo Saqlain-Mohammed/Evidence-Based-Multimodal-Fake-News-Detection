@@ -1,0 +1,35 @@
+[project]
+name = "veritas-workspace"
+version = "3.0.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi>=0.115,<1",
+    "python-multipart>=0.0.20",
+    "numpy>=2,<3",
+    "scipy>=1.14,<2",
+    "scikit-learn==1.9.1",
+    "joblib>=1.4,<2",
+    "pillow>=11,<13",
+    "torch==2.14.0",
+    "opencv-python-headless>=4.10,<6",
+    "requests>=2.32,<3",
+    "beautifulsoup4>=4.12,<5",
+    "soundfile>=0.13,<1",
+    "pypdf>=5,<8",
+    "imageio-ffmpeg>=0.6,<1",
+]
+
+[tool.vercel]
+entrypoint = "vercel_entry:app"
+
+[tool.uv]
+package = false
+environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true

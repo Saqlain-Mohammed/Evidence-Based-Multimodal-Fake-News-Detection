@@ -100,7 +100,8 @@ function accountContent(tab) {
       ['dark','light','system'].map(theme => '<option value="' + theme + '" ' + (settings.theme === theme ? 'selected' : '') + '>' + theme + '</option>').join('') +
       '</select></label>' +
       checkView('complete_notice','Completion notifications','Show an in-app notification when a report is ready.', settings.complete_notice) +
-      checkView('save_history','Save new analyses','Store report details in your history. Raw uploads are processed temporarily.', settings.save_history) +
+      (config.history_available === false ? '<p>Guest analyses are temporary. Download reports from the results page.</p>' :
+        checkView('save_history','Save new analyses','Store report details in your history. Raw uploads are processed temporarily.', settings.save_history)) +
       checkView('live_evidence','Enable live evidence by default','Send a short search query when checking related reporting.', settings.live_evidence) + submit('Save preferences'));
   }
   if (!client && config.local_token) {

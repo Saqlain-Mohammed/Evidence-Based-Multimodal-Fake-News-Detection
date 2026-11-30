@@ -60,6 +60,11 @@ MEDIA_LOCK = threading.Lock()
 ANALYSIS_SLOTS = asyncio.Semaphore(2)
 DB = Path(os.environ.get('VERITAS_REPORTS_FILE') or ROOT / 'data' / 'workbench.sqlite3').resolve()
 
+
+def direct_upload_limit():
+    return 4_000_000 if cloud_accounts.on_vercel() else MAX_BYTES
+
+
 def connection():
     DB.parent.mkdir(parents=True, exist_ok=True)
     c = sqlite3.connect(DB)
@@ -690,8 +695,12 @@ async def analyze(mode:str=Form('all'),text:str=Form(''),url:str=Form(''),refere
         raise HTTPException(413,'The URL is too long.')
     if dropbox_url and (file or url or not Path(dropbox_name).suffix.lower() in FILE_TYPES):
         raise HTTPException(400,'Select one supported Dropbox file at a time.')
-    raw=await file.read(MAX_BYTES+1) if file else None
-    if raw and len(raw)>MAX_BYTES: raise HTTPException(413,'File limit is 30 MB.')
+    limit = direct_upload_limit()
+    raw = await file.read(limit + 1) if file else None
+    if raw and len(raw) > limit:
+        raise HTTPException(413, f'File limit is {4 if cloud_accounts.on_vercel() else 30} MB.')
+    if cloud_accounts.on_vercel() and not cloud_accounts.SESSION.get():
+        save = False
     try:
         async with ANALYSIS_SLOTS:
             filename = Path(file.filename or '').name if file else Path(dropbox_name).name
@@ -705,6 +714,8 @@ def history():
     if cloud_accounts.SESSION.get():
         return {'items': cloud_accounts.reports('GET', params={
             'select':'id,created_at,mode,title','order':'created_at.desc','limit':100})}
+    if cloud_accounts.on_vercel():
+        return {'items': []}
     with connection() as c:
         rows=c.execute("SELECT r.id,created,mode,title FROM reports r LEFT JOIN report_owners o ON r.id=o.id WHERE coalesce(o.owner,'')=? ORDER BY created DESC LIMIT 100",(OWNER.get(),)).fetchall()
     return {'items':[dict(zip(['id','created_at','mode','title'],r)) for r in rows]}
@@ -716,6 +727,8 @@ def report(report_id:str):
         rows = cloud_accounts.reports('GET', params={'id':'eq.'+report_id,'select':'result','limit':1})
         if not rows: raise HTTPException(404,'Report not found.')
         return rows[0]['result']
+    if cloud_accounts.on_vercel():
+        raise HTTPException(404,'Report not found.')
     with connection() as c: row=c.execute("SELECT result FROM reports r LEFT JOIN report_owners o ON r.id=o.id WHERE r.id=? AND coalesce(o.owner,'')=?",(report_id,OWNER.get())).fetchone()
     if row is None: raise HTTPException(404,'Report not found.')
     return json.loads(row[0])
