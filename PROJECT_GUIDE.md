@@ -1,4 +1,4 @@
-# Veritas content verification workspace
+# ClaimVen content verification workspace
 
 A redesigned research application for examining news credibility, AI writing,
 image generation, image manipulation, video deepfakes and synthetic audio.

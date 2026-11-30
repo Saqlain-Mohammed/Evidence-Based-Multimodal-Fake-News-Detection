@@ -151,7 +151,7 @@ function accountContent(tab) {
     (!creating && !phone ? action('Forgot password?','reset') : '');
 }
 
-const titles = { signin:'Welcome to Veritas', register:'Create your account', phone:'Sign in with phone', 'register-phone':'Register with phone',
+const titles = { signin:'Welcome to ClaimVen', register:'Create your account', phone:'Sign in with phone', 'register-phone':'Register with phone',
   sms:'Verify your phone', reset:'Reset your password', recover:'Set a new password', settings:'Preferences & privacy',
   profile:'Profile details', security:'Account & security', connected:'Connected accounts' };
 

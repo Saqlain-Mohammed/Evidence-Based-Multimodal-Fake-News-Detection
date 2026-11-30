@@ -1,4 +1,4 @@
-"""Veritas local research server. All inference uses real-data v2 checkpoints."""
+"""ClaimVen research server. All inference uses real-data v2 checkpoints."""
 from contextlib import asynccontextmanager
 import os
 from pathlib import Path
@@ -25,7 +25,7 @@ async def lifespan(app):
     yield
 
 
-app=FastAPI(lifespan=lifespan,title='Veritas content verification',version='3.0.0',
+app=FastAPI(lifespan=lifespan,title='ClaimVen content verification',version='3.0.0',
     description='Independent models trained from scratch. Research signals, not proof of authenticity. Local single-user server; do not expose publicly without authentication.')
 app.add_middleware(CORSMiddleware,
     allow_origin_regex=r'^(https?://(localhost|127\.0\.0\.1)(:\d+)?|chrome-extension://[a-p]+|moz-extension://[a-zA-Z0-9-]+)$',

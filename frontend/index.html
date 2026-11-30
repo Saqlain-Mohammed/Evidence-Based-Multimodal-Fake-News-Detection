@@ -4,20 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#111114">
-  <meta name="description" content="Verify news and inspect AI-generated or manipulated media with Veritas.">
-  <title>Veritas — Content verification</title>
-  <link rel="icon" type="image/svg+xml" href="/static/mark.svg?v=12">
-  <link rel="manifest" href="/static/manifest.webmanifest?v=12">
+  <meta name="description" content="Verify news and inspect AI-generated or manipulated media with ClaimVen.">
+  <title>ClaimVen — Content verification</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="/static/claimven-32.png">
+  <link rel="apple-touch-icon" href="/static/claimven-192.png">
+  <link rel="manifest" href="/static/manifest.webmanifest?v=13">
   <link rel="stylesheet" href="/static/motion.css">
-  <link rel="stylesheet" href="/static/styles.css?v=12">
+  <link rel="stylesheet" href="/static/styles.css?v=13">
   <script src="/static/theme.js"></script>
-  <script type="module" src="/static/app.js?v=12"></script>
+  <script type="module" src="/static/app.js?v=13"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="site-header">
     <div class="shell header-inner">
-      <a class="brand" href="#home"><img src="/static/mark.svg?v=12" width="34" height="34" alt=""><span>veritas<span class="accent">.</span></span></a>
+      <a class="brand" href="#home" aria-label="ClaimVen home"><img src="/static/claimven-192.png" width="38" height="38" alt=""><span>Claim<span class="accent">Ven</span></span></a>
       <nav class="main-nav" aria-label="Main navigation">
         <a href="#home" data-nav="home">Home</a>
         <a href="#news" data-nav="news">News Detector</a>
@@ -69,7 +70,7 @@
           <div class="section-heading"><div><span class="eyebrow">WORKFLOW</span><h2 id="workflow-title">From input to informed judgment.</h2></div></div>
           <ol class="workflow">
             <li><span data-icon="upload"></span><h3>Submit content</h3><p>Paste text, enter a public URL, or select a supported file.</p></li>
-            <li><span data-icon="scan"></span><h3>Run the analysis</h3><p>Veritas extracts usable content and runs the relevant detectors.</p></li>
+            <li><span data-icon="scan"></span><h3>Run the analysis</h3><p>ClaimVen extracts usable content and runs the relevant detectors.</p></li>
             <li><span data-icon="evidence"></span><h3>Review the evidence</h3><p>Explore scores and their limits, open cited sources, and ask follow-up questions.</p></li>
           </ol>
           <a href="#news" class="button primary">Start a verification <span data-icon="arrow"></span></a>
@@ -93,7 +94,7 @@
     </section>
     <section class="shell workspace" id="resource-view" hidden></section>
   </main>
-  <footer class="site-footer"><div class="shell footer-inner"><a class="brand footer-brand" href="#home"><img src="/static/mark.svg?v=12" width="28" height="28" alt="">veritas.</a><nav aria-label="Resources"><a href="#models">Benchmarks</a><a href="#datasets">Datasets</a><a href="#home/workflow">Method</a><a href="#history">History</a></nav></div></footer>
+  <footer class="site-footer"><div class="shell footer-inner"><a class="brand footer-brand" href="#home" aria-label="ClaimVen home"><img src="/static/claimven-192.png" width="28" height="28" alt=""><span>Claim<span class="accent">Ven</span></span></a><nav aria-label="Resources"><a href="#models">Benchmarks</a><a href="#datasets">Datasets</a><a href="#home/workflow">Method</a><a href="#history">History</a></nav></div></footer>
   <dialog id="account-dialog" aria-labelledby="account-title">
     <div class="dialog-header"><h2 id="account-title">Your account</h2><button type="button" class="square" aria-label="Close account dialog" data-close data-icon="close"></button></div>
     <div id="account-body"></div>

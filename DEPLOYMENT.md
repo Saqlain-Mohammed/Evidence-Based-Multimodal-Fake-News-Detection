@@ -1,4 +1,4 @@
-# Deploy Veritas on Linux
+# Deploy ClaimVen on Linux
 
 Use Python 3.12 and an HTTPS reverse proxy on the same host. Install CPU dependencies using the
 commands in [.github/workflows/tests.yml](.github/workflows/tests.yml), inside a
@@ -56,3 +56,24 @@ Direct uploads on Vercel are limited to 4 MB per file. An appropriately sized
 public media URL or a configured Dropbox import can be fetched by the API up to
 30 MB. Vercel starts models on demand to keep the homepage and health endpoint
 fast. The first analysis of a modality can take longer.
+
+### Connect a custom domain
+
+1. Open the existing Vercel project's **Settings → Domains** and add the domain
+   you purchased to the Production environment. To serve both the apex and the
+   `www` hostname, add both and choose one as the primary URL. Set the other
+   hostname to redirect to it in Vercel.
+2. Open the DNS settings with the provider that manages the domain's
+   nameservers. Copy the exact records Vercel shows. The apex normally uses
+   an `A` record with host `@`. The `www` hostname normally uses a `CNAME` record.
+   If ownership verification requests a `TXT` record, add it as shown. Keep
+   unrelated records, including email `MX` and email verification records.
+3. Wait for Vercel to show **Valid Configuration** and provision HTTPS. Verify
+   the homepage, the redirect if configured, and `/api/health` from the new URL.
+4. If Supabase Auth is configured, add the primary HTTPS origin as its site
+   URL and allow the homepage and `/?recover=1` callback URLs. If Dropbox import
+   is configured, add the custom hostname to the Dropbox Chooser allowlist.
+
+The linked project deploys new commits from GitHub's `main` branch to its
+production domains. A custom domain does not require a separate deployment.
+See [Vercel's domain setup guide](https://vercel.com/docs/domains/set-up-custom-domain).

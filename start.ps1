@@ -46,7 +46,7 @@ if ($OpenBrowser) {
 }
 
 try {
-    Write-Host "Veritas workspace: $workspaceUrl"
+    Write-Host "ClaimVen workspace: $workspaceUrl"
     & $projectPython -m uvicorn app:app --app-dir backend --host 127.0.0.1 --port 8000
     $serverExit = $LASTEXITCODE
 } finally {

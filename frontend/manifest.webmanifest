@@ -1,1 +1,12 @@
-{"name":"Veritas Content Verification","short_name":"Veritas","start_url":"/","display":"standalone","background_color":"#111114","theme_color":"#111114","icons":[{"src":"/static/mark.svg?v=12","sizes":"any","type":"image/svg+xml","purpose":"any"}]}
+{
+  "name": "ClaimVen Content Verification",
+  "short_name": "ClaimVen",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#111114",
+  "theme_color": "#111114",
+  "icons": [
+    {"src": "/static/claimven-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/static/claimven-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}
+  ]
+}
