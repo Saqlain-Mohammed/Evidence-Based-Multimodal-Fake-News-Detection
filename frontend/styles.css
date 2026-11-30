@@ -317,3 +317,13 @@ progress { width:min(320px,100%); accent-color:var(--action); }
 .hero { margin-bottom:14px; }
 .file-preview .text-link { padding:0 4px; border:0; background:transparent; }
 @media(max-width:480px) { .hero h1 { font-size:clamp(2.5rem,11.8vw,3.4rem); } }
+
+.comparison h4 { margin:0; }
+.balance-labels { flex-wrap:wrap; }
+.balance-labels button { min-height:44px; padding:6px 10px; background:var(--bg); border:1px solid var(--edge); border-radius:8px; }
+.balance-labels button[aria-pressed=true] { border-color:var(--accent); }
+.class-readout,.wave-readout { display:block; color:var(--muted); font-size:.86rem; }
+.class-readout:not(:empty) { margin-top:9px; }
+.wave-inspector { display:grid; gap:3px; }
+.wave-inspector input { width:100%; accent-color:var(--action); }
+.wave i.selected { background:var(--ink); opacity:1; }

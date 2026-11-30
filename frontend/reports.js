@@ -25,9 +25,13 @@ function findingsPanel(report) {
     esc(f.target) + '</h3><p>' + (Number.isFinite(p) ? 'Positive-class score on the training task.' : 'Insufficient applicable input.') +
     '</p></div><strong>' + percent(p) + '</strong></div>';
   if (f.class_comparison) {
-    content += '<details class="comparison"><summary>Compare the two model classes</summary><div class="balance" aria-hidden="true"><i style="width:' +
-      (100*p) + '%"></i></div><div class="balance-labels"><span>' + esc(f.target) + ' ' + percent(p) + '</span><span>' +
-      originalClass + ' ' + percent(1-p) + '</span></div></details>';
+    const negative = 1-p;
+    content += '<div class="comparison"><h4>Model class comparison</h4><div class="balance" aria-hidden="true"><i style="width:' +
+      (100*p) + '%"></i></div><div class="balance-labels" role="group" aria-label="Inspect a model class">' +
+      [[f.target,p],[originalClass,negative]].map(([label,value]) =>
+        '<button type="button" data-class-name="' + esc(label) + '" data-class-score="' + percent(value) +
+        '" aria-pressed="false">' + esc(label) + ' <strong>' + percent(value) + '</strong></button>').join('') +
+      '</div><output class="class-readout" aria-live="polite"></output></div>';
   }
   if (report.plagiarism) content += '<details><summary>Originality against the reference</summary><p>' +
     (f.originality_pct == null ? 'Supply a comparison text to measure originality.' : esc(f.originality_pct) + '% of submitted words fall outside matching five-word sequences in the supplied reference.') + '</p></details>';
@@ -121,7 +125,8 @@ function audioDetails(report, preview) {
   return section('Audio review', previewMarkup('audio',preview) +
     (wave.length ? '<div class="wave" aria-hidden="true">' + wave.map(value => '<i style="--peak:' +
       Math.max(5,Math.min(100, Number(value)*100)) + '%"></i>').join('') +
-      '</div><p>Amplitude over the first ' + second(audio.analyzed_seconds) + ' of analyzed audio.</p>' : '') +
+      '</div><label class="wave-inspector">Inspect waveform<input type="range" min="0" max="' + (wave.length-1) +
+      '" value="0" step="1" aria-label="Inspect waveform sample"></label><output class="wave-readout"></output><p>Amplitude over the first ' + second(audio.analyzed_seconds) + ' of analyzed audio.</p>' : '') +
     (edits?.candidate_intervals ? '<p>Candidate speech edit intervals</p>' +
       timestampButtons(edits.candidate_intervals,preview) : '') +
     (audio?.transcript?.text ? '<details><summary>English transcript</summary><p>' + esc(audio.transcript.text) +
@@ -220,12 +225,34 @@ export function renderReport(container, report, options) {
     chatDetails(options.generative) + section('Interpretation','<p>' + esc(report.fusion?.note) + '</p>' +
       '<ul>' + (report.limitations || []).map(text => '<li>' + esc(text) + '</li>').join('') + '</ul>') + '</article>';
   container.querySelector('[data-report-action=download]').onclick = () => download(report);
+  const classButtons = container.querySelectorAll('[data-class-name]');
+  for (const item of classButtons) item.onclick = () => {
+    for (const other of classButtons) other.setAttribute('aria-pressed',String(item === other));
+    container.querySelector('.class-readout').textContent = item.dataset.className + ' received ' +
+      item.dataset.classScore + ' of the binary model probability. The two classes sum to 100%.';
+  };
   const copy = container.querySelector('[data-report-action=copy]');
   if (copy) copy.onclick = async () => {
     try { await navigator.clipboard.writeText(location.origin + '/#report/' + report.id); toast('Private report link copied.'); }
     catch { toast('Clipboard unavailable. Download the JSON report to share it.'); }
   };
   const player = container.querySelector('.media-player');
+  const waveControl = container.querySelector('.wave-inspector input');
+  if (waveControl) {
+    const audio = report.signals.find(row => row.id === 'audio');
+    const bars = container.querySelectorAll('.wave i');
+    function inspectWave(seek) {
+      const index = Number(waveControl.value);
+      const time = index/audio.waveform.length * audio.analyzed_seconds;
+      for (let i = 0; i < bars.length; i++) bars[i].classList.toggle('selected',i === index);
+      const label = second(time) + ' · ' + percent(audio.waveform[index]) + ' of peak amplitude';
+      container.querySelector('.wave-readout').textContent = label;
+      waveControl.setAttribute('aria-valuetext',label);
+      if (seek && player && player.readyState > 0) player.currentTime = time;
+    }
+    waveControl.oninput = () => inspectWave(true);
+    inspectWave(false);
+  }
   container.querySelectorAll('[data-seek]').forEach(button => {
     button.onclick = () => {
       if (player.error) { toast('Your browser cannot play this format.'); return; }
