@@ -1,0 +1,79 @@
+{
+  "5bff488da88933a529825e4fd72e10c3824e22508dc1d6f36b49850fa517ac44": {
+    "kind": "image",
+    "publisher": "Black Forest Labs",
+    "page": "https://github.com/black-forest-labs/flux",
+    "title": "FLUX.1 schnell example grid",
+    "url": "https://raw.githubusercontent.com/black-forest-labs/flux/main/assets/schnell_grid.jpg"
+  },
+  "37a587d0ff3d9dda0d8ab59d65342c0242ffb909573d8d998d599e3401d3d7e9": {
+    "kind": "image",
+    "publisher": "Black Forest Labs",
+    "page": "https://github.com/black-forest-labs/flux",
+    "title": "FLUX.1 dev example grid",
+    "url": "https://raw.githubusercontent.com/black-forest-labs/flux/main/assets/dev_grid.jpg"
+  },
+  "285a566d69f5785268a121b3a2384db819082743e282956a487fec57077bba01": {
+    "kind": "audio",
+    "publisher": "F5-TTS authors",
+    "page": "https://swivid.github.io/F5-TTS/",
+    "title": "F5-TTS generated speech, English prompt 1 (en)",
+    "url": "https://swivid.github.io/F5-TTS/audios/zero_shot/seedtts_ref_en_1_gen_en.wav"
+  },
+  "45947c4e39f3cc2cf771dffc6ee364e23946c8b0d88bf8c193c740817b2e46f3": {
+    "kind": "audio",
+    "publisher": "F5-TTS authors",
+    "page": "https://swivid.github.io/F5-TTS/",
+    "title": "F5-TTS generated speech, English prompt 1 (zh)",
+    "url": "https://swivid.github.io/F5-TTS/audios/zero_shot/seedtts_ref_en_1_gen_zh.wav"
+  },
+  "5668e8cdcca7ff1cbc985a32a22618c796864457e0c3b001fb06074c11bed862": {
+    "kind": "audio",
+    "publisher": "F5-TTS authors",
+    "page": "https://swivid.github.io/F5-TTS/",
+    "title": "F5-TTS generated speech, English prompt 2 (en)",
+    "url": "https://swivid.github.io/F5-TTS/audios/zero_shot/seedtts_ref_en_2_gen_en.wav"
+  },
+  "d40ed7f2c424fb80486de09177a922b7cf70c4f1b665f128aa25754f6be36bce": {
+    "kind": "audio",
+    "publisher": "F5-TTS authors",
+    "page": "https://swivid.github.io/F5-TTS/",
+    "title": "F5-TTS generated speech, English prompt 2 (zh)",
+    "url": "https://swivid.github.io/F5-TTS/audios/zero_shot/seedtts_ref_en_2_gen_zh.wav"
+  },
+  "5545ca9d98f83c7087d4ad196be88fad72b736352da1658267027af42e662890": {
+    "kind": "audio",
+    "publisher": "F5-TTS authors",
+    "page": "https://swivid.github.io/F5-TTS/",
+    "title": "F5-TTS generated speech, English prompt 3 (en)",
+    "url": "https://swivid.github.io/F5-TTS/audios/zero_shot/seedtts_ref_en_3_gen_en.wav"
+  },
+  "964474714637d518e38932c337f07da9098392d9e77f2af35b655f8419ae4762": {
+    "kind": "audio",
+    "publisher": "F5-TTS authors",
+    "page": "https://swivid.github.io/F5-TTS/",
+    "title": "F5-TTS generated speech, English prompt 3 (zh)",
+    "url": "https://swivid.github.io/F5-TTS/audios/zero_shot/seedtts_ref_en_3_gen_zh.wav"
+  },
+  "04bdc5e37dd2697772188803d6b36023feb7f7fb95ba9e240652dfe866a28661": {
+    "kind": "video",
+    "publisher": "OpenAI",
+    "page": "https://openai.com/index/video-generation-models-as-world-simulators/",
+    "title": "Sora training-scale demonstration 1",
+    "url": "https://cdn.openai.com/tmp/s/scaling_0.mp4"
+  },
+  "959582de5712cd731b9c5a71733985b1702c5a094e1b68af1412f68d724c5ada": {
+    "kind": "video",
+    "publisher": "OpenAI",
+    "page": "https://openai.com/index/video-generation-models-as-world-simulators/",
+    "title": "Sora training-scale demonstration 2",
+    "url": "https://cdn.openai.com/tmp/s/scaling_1.mp4"
+  },
+  "81852ec4ce827a16345c364d20ad35efdf520b6a91a216ae9022b167badd9a90": {
+    "kind": "video",
+    "publisher": "OpenAI",
+    "page": "https://openai.com/index/video-generation-models-as-world-simulators/",
+    "title": "Sora training-scale demonstration 3",
+    "url": "https://cdn.openai.com/tmp/s/scaling_2.mp4"
+  }
+}

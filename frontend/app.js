@@ -425,11 +425,17 @@ function renderBenchmarks(data) {
             ' human falsely flagged · ' + percent(m.recall) + ' generated detected · ' +
             percent(m.decisive_coverage) + ' outside the uncertainty band.</p>';
         }).join('')).join('') + '</details>' : '';
+    const comparison = report?.candidate_evaluation;
+    const mediaDetails = comparison ? '<details><summary>Held-out model comparison</summary><p>' +
+      comparison.baseline.n + ' labeled examples. Candidate ' + (comparison.passes_gate ? 'adopted.' : 'retained for evaluation only.') +
+      '</p><p>False positive rate: ' + percent(comparison.baseline.false_positive_rate) + ' → ' +
+      percent(comparison.candidate.false_positive_rate) + '. Detection recall: ' + percent(comparison.baseline.recall) +
+      ' → ' + percent(comparison.candidate.recall) + '.</p></details>' : '';
     const test = report?.test || report?.mismatched || {};
     return '<article class="resource-row surface"><div><h2>' + esc(row.name) + '</h2><p>' +
       esc(row.dataset) + '</p><p>' + esc(report?.limitations || 'Evaluation details are supplied with the trained checkpoint.') +
       '</p>' + (row.cross_domain ? '<p>Cross-domain test: ' + esc(row.cross_domain.dataset) + ' · ' +
-        percent(row.cross_domain.test?.accuracy) + ' accuracy</p>' : '') + transferDetails + '</div><div class="benchmark-score">' +
+        percent(row.cross_domain.test?.accuracy) + ' accuracy</p>' : '') + transferDetails + mediaDetails + '</div><div class="benchmark-score">' +
       (Number.isFinite(test.accuracy) ? '<strong>' + percent(test.accuracy) + '</strong><p>Benchmark accuracy</p>' :
         row.status === 'training_required' ? '<p>Training required</p>' : '') + '</div></article>';
   }).join('');

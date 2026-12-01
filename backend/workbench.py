@@ -92,6 +92,9 @@ def registry():
         active = artifact.exists() and report is not None
         if key == 'ai_text' and report and (folder / 'transfer_eval.json').exists():
             report['transfer'] = json.loads((folder / 'transfer_eval.json').read_text(encoding='utf-8'))
+        comparison = folder / 'candidate_evaluation.json'
+        if report and comparison.exists():
+            report['candidate_evaluation'] = json.loads(comparison.read_text(encoding='utf8'))
         cross = folder / 'cross_domain.json'
         rows.append({'id': key, 'name': name, 'modality': modality, 'dataset': report.get('dataset',data) if active else data,
             'status': 'ready' if active else 'training_required', 'report': report if active else None,
@@ -191,7 +194,10 @@ def _image_signal(task, raw):
     model, blob = loaded
     x = image_tensor(raw,blob.get('size',32))
     with torch.inference_mode():
-        p = (model(x)/blob.get('temperature',1.)).sigmoid().item()
+        logits = model(x)
+        if task == 'image_ai':
+            logits = (logits + model(x.flip(-1))) / 2
+        p = (logits/blob.get('temperature',1.)).sigmoid().item()
     # Grad-CAM of the positive-class logit, never labelled a tamper mask.
     capture={}
     def hook(module, inputs, output):
@@ -213,7 +219,7 @@ def _image_signal(task, raw):
     finally:
         handle.remove(); model.zero_grad()
     localization = mask_overlay(task, raw)
-    return signal(task,p,'Model attention is shown below. It is not a localized proof of manipulation. CIFAKE AI detection is limited to its historical 32×32 benchmark.' if task=='image_ai' else 'Binary manipulation risk; attention is not a forensic tamper mask.',
+    return signal(task,p,'Attention for the original view is shown below. It is not a localized proof of manipulation. CIFAKE AI detection is limited to its historical 32×32 benchmark.' if task=='image_ai' else 'Binary manipulation risk; attention is not a forensic tamper mask.',
         heatmap=encoded, heatmap_label='Positive-class Grad-CAM attention',**({'verdict':'Experimental score'} if task=='image_manipulation' else {}),**localization)
 
 def mask_overlay(task, raw):
@@ -288,8 +294,10 @@ def video_signal(path):
         model,blob=loaded
         frames,times=decode_video(path,blob.get('frames',16),blob.get('size',64))
         with torch.inference_mode():
-            p=(model(frames.unsqueeze(0))/blob.get('temperature',1)).sigmoid().item()
-    return signal('video',p,'Experimental video model. The UADFV baseline classified 5 of 10 held-out clips correctly. Sampled times describe coverage, not proven tampering timestamps.',sampled_seconds=times,visual_changes=temporal_changes(frames,times),verdict='Experimental score')
+            batch = frames.unsqueeze(0)
+            logits = (model(batch) + model(batch.flip(-1))) / 2
+            p = (logits/blob.get('temperature',1)).sigmoid().item()
+    return signal('video',p,'Experimental video model. The two-view UADFV detector classified 6 of 10 held-out clips correctly. Sampled times describe coverage, not proven tampering timestamps.',sampled_seconds=times,visual_changes=temporal_changes(frames,times),verdict='Experimental score')
 
 def decode_video(path, count=16, size=64):
     import cv2, torch
@@ -310,12 +318,12 @@ def decode_video(path, count=16, size=64):
         return torch.from_numpy(samples).permute(0, 3, 1, 2).contiguous().float().div_(255), times
     finally: cap.release()
 
-def decode_audio(path, seconds=6):
+def decode_audio(path, seconds=6, start=0):
     import soundfile as sf, torch
     from scipy.signal import resample_poly
     from math import gcd
     info=sf.info(str(path))
-    a,sr=sf.read(str(path),frames=min(info.frames,info.samplerate*seconds),dtype='float32',always_2d=True)
+    a,sr=sf.read(str(path),start=int(start*info.samplerate),frames=info.samplerate*seconds,dtype='float32',always_2d=True)
     a=a.mean(1)
     if not len(a): raise ValueError('Audio is empty.')
     if sr!=16000:
@@ -324,7 +332,7 @@ def decode_audio(path, seconds=6):
     t=torch.from_numpy(a.copy()); spec=torch.stft(t,n_fft=512,hop_length=160,window=torch.hann_window(512),return_complex=True).abs().log1p()
     spec=((spec-spec.mean())/(spec.std()+1e-6)).unsqueeze(0).unsqueeze(0)
     spec=torch.nn.functional.interpolate(spec,size=(128,192),mode='bilinear',align_corners=False)[0]
-    return spec, min(info.duration,seconds)
+    return spec, min(info.duration-start,seconds)
 
 def audio_signals(path):
     from transcription import transcript
@@ -333,13 +341,37 @@ def audio_signals(path):
     if loaded is None and conversion is None:
         return unavailable('audio'), None
     import torch
-    a,duration=decode_audio(path)
-    features = None
-    if isinstance(loaded, dict) or conversion is not None:
-        from training.audio_features import spectral_features
-        features = spectral_features(a.unsqueeze(0).numpy())
+    import soundfile as sf
+    from training.audio_features import spectral_features
+    total = sf.info(str(path)).duration
+    end_start = max(0, total - 6)
+    starts = sorted({0, end_start / 2, end_start}) if total >= 12 else [0]
+    windows = []
+    first = None
+    for start in starts:
+        a, duration = decode_audio(path, start=start)
+        usable = duration >= .5 and torch.isfinite(a).all() and torch.count_nonzero(a) > 0
+        p = None
+        if usable and loaded is not None:
+            if isinstance(loaded, dict):
+                features = spectral_features(a.unsqueeze(0).numpy())
+                z = loaded['classifier'].decision_function(features).reshape(-1,1)
+                p = float(loaded['calibration'].predict_proba(z)[0,1])
+            else:
+                model, blob = loaded
+                with torch.inference_mode():
+                    p = (model(a.unsqueeze(0))/blob.get('temperature',1)).sigmoid().item()
+        windows.append(dict(start_seconds=round(start,3), end_seconds=round(start+duration,3), probability=p))
+        if usable and first is None:
+            first = (start, duration, a, p)
+    if first is None:
+        return dict(id='audio', name=TASKS['audio'][0], status='insufficient_input', probability=None,
+                    verdict='More speech needed', windows=windows,
+                    explanation='The sampled audio is silent, invalid, or shorter than half a second. Upload a clear speech excerpt.'), None
+    start, duration, a, p = first
     conversion_result = None
     if conversion is not None:
+        features = spectral_features(a.unsqueeze(0).numpy())
         z = conversion['classifier'].decision_function(features).reshape(-1,1)
         score = conversion['calibration'].predict_proba(z)[0,1]
         conversion_result = signal('voice_conversion',score,
@@ -347,22 +379,16 @@ def audio_signals(path):
             verdict='Experimental score')
     if loaded is None:
         return unavailable('audio'), conversion_result
-    if isinstance(loaded, dict):
-        z = loaded['classifier'].decision_function(features).reshape(-1,1)
-        p = loaded['calibration'].predict_proba(z)[0,1]
-    else:
-        model,blob=loaded
-        with torch.inference_mode(): p=(model(a.unsqueeze(0))/blob.get('temperature',1)).sigmoid().item()
     report=json.loads((ROOT/'models/public/audio/report.json').read_text(encoding='utf-8'))
     scope=report.get('evaluation_scope','unknown')
-    import soundfile as sf
     with sf.SoundFile(str(path)) as recording:
+        recording.seek(int(start * recording.samplerate))
         samples = recording.read(min(recording.frames, 6 * recording.samplerate),
                                  dtype='float32', always_2d=True).mean(axis=1)
     peaks = np.array([np.max(np.abs(chunk)) for chunk in np.array_split(samples, min(len(samples), 96))])
     waveform = np.round(peaks / max(.001, float(peaks.max())), 3).tolist()
     scope_note=' Development model: only an internal speaker split of the original training partition has been evaluated; official unseen-attack evaluation is pending.' if scope=='internal-training-partition-only' else ''
-    return signal('audio',p,'Bona-fide versus spoof risk for the first six seconds. Binary training cannot identify a speaker, distinguish cloning from synthesis, or prove a splice.'+scope_note,analyzed_seconds=duration,evaluation_scope=scope,
+    return signal('audio',p,'Speech spoofing score for the first usable sampled window. Binary training cannot identify a speaker, distinguish cloning from synthesis, or prove a splice.'+scope_note,analyzed_seconds=duration,start_seconds=start,windows=windows,evaluation_scope=scope,
         transcript=transcript(path),waveform=waveform), conversion_result
 
 def public_destination(url):
@@ -651,6 +677,20 @@ def verify_media_container(extension, data):
         raise ValueError('The file does not match the selected media format.')
 
 
+@lru_cache(maxsize=1)
+def media_sources():
+    return json.loads((ROOT/'backend/resources/media_sources.json').read_text(encoding='utf8'))
+
+
+def media_reference(raw, kind):
+    record = media_sources().get(hashlib.sha256(raw).hexdigest())
+    if not record or record['kind'] != kind:
+        return None
+    return dict(title=record['title'], source=record['publisher'], url=record['page'],
+                asset_url=record['url'], kind='Exact media match', match_method='sha256',
+                passage=f"The uploaded bytes match {record['publisher']}'s published generation example.")
+
+
 @contextmanager
 def analysis_stage(request_id, stage, timings):
     start = time.monotonic()
@@ -766,11 +806,17 @@ def execute(mode,text,url,raw,filename,reference_text,live_evidence,save=True,dr
             'Evidence headlines are not proof of support or contradiction.'],
         'elapsed_seconds':round(time.monotonic()-started,2), 'input_kind': input_kind, 'saved': save}
     from report_findings import findings
+    if raw and input_kind in ('image','video','audio'):
+        match = media_reference(raw, input_kind)
+        result['media_reference'] = match
+        if match:
+            ev['items'].insert(0, match)
     result['findings'] = findings(result, text)
     if input_kind == 'image':
         result['vision'] = vision
     result.update(request_id=request_id, stage_ms=dict(timings))
-    if mode in ('news', 'text'):
+    if mode != 'all':
+        result['summary'] = result['findings']['reason']
         result['verdict'] = result['findings']['classification']
     if save:
         try:

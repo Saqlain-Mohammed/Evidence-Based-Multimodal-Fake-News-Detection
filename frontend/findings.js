@@ -31,6 +31,7 @@ export function findingsBoard(r, preview) {
   const signals=r.signals || [], f=r.findings || {};
   const kind=r.input_kind || (['image','video','audio'].includes(r.mode)?r.mode:'text');
   const news=['news','all'].includes(r.mode);
+  const reference=r.media_reference;
   const signal=id=>signals.find(row=>row.id===id);
   const measured=signals.filter(row=>Number.isFinite(row.probability));
   const article=signal('fake_news'), text=signal('ai_text');
@@ -79,8 +80,8 @@ export function findingsBoard(r, preview) {
     note(source.domain ? source.domain+' · '+(source.note || source.status) : 'Publisher credibility applies to a sourced claim.'));
   const contradiction = card('contradiction','Contradiction Check','conflict',escapeValue(comparisons.length?conflicts.length+' candidate conflicts':'No comparison')+
     note(conflicts[0]?.passage || (comparisons.length?comparisons.length+' passage comparisons inspected.':'No related passage or reference for comparison.')));
-  const origin = card('origin','Origin & Authenticity','lock',escapeValue(Number.isFinite(originality)?originality.toFixed(1)+'% relative originality':'Provenance unverified')+
-    note(Number.isFinite(originality)?'Words outside five-word matches against your reference.':'A model score alone cannot establish origin or ownership.'));
+  const origin = card('origin','Origin & Authenticity','lock',escapeValue(reference?'Publisher match':Number.isFinite(originality)?originality.toFixed(1)+'% relative originality':'Provenance unverified')+
+    note(reference?reference.passage:Number.isFinite(originality)?'Words outside five-word matches against your reference.':'A model score alone cannot establish origin or ownership.'));
   const coverage = signals.length ? measured.length/signals.length : 0;
   const confidence = card('confidence','Confidence Breakdown','confidence','<div class="confidence-content"><div class="coverage-ring" style="--arc:'+360*coverage+'deg"><div><strong>'+
     measured.length+'</strong><small>Scored signals</small></div></div><ul>'+signals.map(row=>'<li><span>'+esc(row.name)+'</span><b>'+ (pct(row.probability)||'Unscored')+
@@ -88,7 +89,7 @@ export function findingsBoard(r, preview) {
   const explanation = card('reason','Reason for This Result','reason','<ul><li>'+esc(reason)+'</li>'+
     (news && Number.isFinite(score)?'<li>The article-pattern score measures writing patterns. Verifying a claim requires source evidence.</li>':'')+'</ul>');
   const evidenceCard = card('outputs','Evidence & Outputs','sources','<section class="finding-tile evidence-match"><h4>Evidence matching</h4>'+
-    note(evidence.length?evidence.length+' linked source results.':r.evidence?.status==='not_requested'?'Live source lookup was off.':'No matching sources retrieved.')+sources+'</section>'+
+    note(evidence.length?evidence.length+' linked source results.':Object.hasOwn(r,'media_reference')?'No exact match in the publisher sample catalog.':r.evidence?.status==='not_requested'?'Live source lookup was off.':'No matching sources retrieved.')+sources+'</section>'+
     '<button type="button" class="inspect-signals">Inspect Supporting Data '+icon('arrow')+'</button>',measured.length+(measured.length===1?' output':' outputs'));
   return '<section class="findings-board dashboard">'+banner+'<div class="findings-grid report-mosaic">'+inspection+'<div class="model-stack"><div class="model-row">'+analysis+ai+
     '</div><div class="context-row">'+sourceCard+contradiction+origin+'</div></div></div><div class="bottom-row">'+confidence+explanation+evidenceCard+'</div></section>';

@@ -90,7 +90,10 @@ function audioDetails(report, preview) {
     (wave.length ? '<div class="wave" aria-hidden="true">' + wave.map(value => '<i style="--peak:' +
       Math.max(5,Math.min(100, Number(value)*100)) + '%"></i>').join('') +
       '</div><label class="wave-inspector">Inspect waveform<input type="range" min="0" max="' + (wave.length-1) +
-      '" value="0" step="1" aria-label="Inspect waveform sample"></label><output class="wave-readout"></output><p>Amplitude over the first ' + second(audio.analyzed_seconds) + ' of analyzed audio.</p>' : '') +
+      '" value="0" step="1" aria-label="Inspect waveform sample"></label><output class="wave-readout"></output><p>Waveform from ' + second(audio.start_seconds || 0) + ' for ' + second(audio.analyzed_seconds) + '.</p>' : '') +
+    (audio?.windows?.length ? '<h4>Sampled speech windows</h4><ul>' + audio.windows.map(w =>
+      '<li>' + second(w.start_seconds) + ' – ' + second(w.end_seconds) + ' · ' +
+      (Number.isFinite(w.probability) ? percent(w.probability) + ' model score' : 'Unscored') + '</li>').join('') + '</ul>' : '') +
     (edits?.candidate_intervals ? '<p>Candidate speech edit intervals</p>' +
       timestampButtons(edits.candidate_intervals,preview) : '') +
     (audio?.transcript?.text ? '<details><summary>English transcript</summary><p>' + esc(audio.transcript.text) +
@@ -228,7 +231,7 @@ export function renderReport(container, report, options) {
     const bars = container.querySelectorAll('.wave i');
     function inspectWave(seek) {
       const index = Number(waveControl.value);
-      const time = index/audio.waveform.length * audio.analyzed_seconds;
+      const time = (audio.start_seconds || 0) + index/audio.waveform.length * audio.analyzed_seconds;
       for (let i = 0; i < bars.length; i++) bars[i].classList.toggle('selected',i === index);
       const label = second(time) + ' · ' + percent(audio.waveform[index]) + ' of peak amplitude';
       container.querySelector('.wave-readout').textContent = label;

@@ -1,0 +1,42 @@
+{
+  "task": "video",
+  "baseline": {
+    "accuracy": 0.5,
+    "macro_f1": 0.45054945054945056,
+    "roc_auc": 0.7200000000000001,
+    "brier": 0.24516136366230593,
+    "confusion_matrix": [
+      [
+        1,
+        4
+      ],
+      [
+        1,
+        4
+      ]
+    ],
+    "n": 10,
+    "false_positive_rate": 0.8,
+    "recall": 0.8
+  },
+  "candidate": {
+    "accuracy": 0.6,
+    "macro_f1": 0.5833333333333333,
+    "roc_auc": 0.68,
+    "brier": 0.2451367777587487,
+    "confusion_matrix": [
+      [
+        2,
+        3
+      ],
+      [
+        1,
+        4
+      ]
+    ],
+    "n": 10,
+    "false_positive_rate": 0.6,
+    "recall": 0.8
+  },
+  "passes_gate": true
+}

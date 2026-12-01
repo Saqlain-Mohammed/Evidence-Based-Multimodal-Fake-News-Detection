@@ -20,16 +20,17 @@ def findings(report, text):
         reason = 'No agreeing published rating establishes this claim.'
     elif kind == 'text':
         reason = primary.get('explanation') or reason
-    elif not news and primary.get('verdict') == 'Higher risk' and score >= .90:
-        label = 'Likely AI-generated'
-        reason = f"The {primary['name']} detector assigned a higher score to its synthetic class."
-    elif not news and kind in ('image', 'audio') and primary.get('verdict') == 'Lower risk' and score <= .10:
-        label = {'text':'Likely human-written', 'image':'Likely photographic', 'audio':'Likely recorded speech'}[kind]
-        reason = f"The {primary['name']} detector favored the original class on this input. Provenance remains unverified."
-    if kind in ('image','audio','video') and label.startswith('Likely') and any(
-            row.get('verdict') == 'Experimental score' and (row.get('candidate_seconds') or row.get('candidate_intervals'))
-            for row in signals.values()):
-        reason += ' Separate edit candidates are listed for review.'
+    elif not news:
+        reference = report.get('media_reference')
+        if reference:
+            label = 'Published AI-generated sample'
+            reason = reference['passage']
+        elif primary.get('status') != 'analyzed':
+            reason = primary.get('explanation') or reason
+        else:
+            reason = {'image':'The visual score measures patterns learned from small CIFAKE images. A score alone cannot establish how this image was made.',
+                      'audio':'The voice score compares a sampled window with speech from the ASVspoof benchmark. The origin of this recording remains unverified.',
+                      'video':'The video model checks sampled frames for face-manipulation signals. Its limited validation leaves the origin of this clip uncertain.'}[kind]
     reviews = [row['verified_rating'] for row in report['evidence']['items'] if row.get('verified_rating')]
     if news and reviews and len(set(reviews)) == 1:
         label = reviews[0]

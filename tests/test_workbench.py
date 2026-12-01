@@ -402,3 +402,28 @@ def test_history_failure_preserves_analysis(client, monkeypatch):
     report = client.post('/api/v2/analyze', data={'mode':'text','text':'short text'}).json()
     assert report['saved'] is False and report['save_warning']
     assert report['request_id'] and 'text_inference' in report['stage_ms']
+
+def test_media_source_matches_bytes_and_modality(monkeypatch):
+    import hashlib
+    raw = b'media fixture'
+    record = dict(kind='audio', publisher='Fixture publisher', page='https://example.org/research',
+                  title='Published speech example', url='https://example.org/sample.wav')
+    monkeypatch.setattr(w, 'media_sources', lambda: {hashlib.sha256(raw).hexdigest():record})
+    assert w.media_reference(raw, 'audio')['url'] == record['page']
+    assert w.media_reference(raw+b'1', 'audio') is None
+    assert w.media_reference(raw, 'video') is None
+
+
+def test_silent_audio_abstains_and_later_signal_is_sampled(tmp_path):
+    import numpy as np
+    import soundfile as sf
+    path = tmp_path/'sample.wav'
+    samples = np.zeros(16*16000, dtype=np.float32)
+    sf.write(path, samples, 16000)
+    signal, conversion = w.audio_signals(path)
+    assert signal['probability'] is None and conversion is None
+    samples[-6*16000:] = np.sin(np.arange(6*16000)*.05)*.1
+    sf.write(path, samples, 16000)
+    signal, _ = w.audio_signals(path)
+    assert signal['start_seconds'] > 0 and signal['windows'][0]['probability'] is None
+    assert signal['windows'][-1]['probability'] is not None
