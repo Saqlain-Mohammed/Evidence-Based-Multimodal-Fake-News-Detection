@@ -8,11 +8,12 @@
   <title>ClaimVen — Content verification</title>
   <link rel="icon" type="image/png" sizes="32x32" href="/static/claimven-32.png">
   <link rel="apple-touch-icon" href="/static/claimven-192.png">
-  <link rel="manifest" href="/static/manifest.webmanifest?v=15">
+  <link rel="manifest" href="/static/manifest.webmanifest?v=16">
   <link rel="stylesheet" href="/static/motion.css">
-  <link rel="stylesheet" href="/static/styles.css?v=15">
+  <link rel="stylesheet" href="/static/styles.css?v=16">
+  <link rel="stylesheet" href="/static/studio.css?v=16">
   <script src="/static/theme.js"></script>
-  <script type="module" src="/static/app.js?v=15"></script>
+  <script type="module" src="/static/app.js?v=16"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -46,7 +47,7 @@
           </div>
         </div>
         <div class="hero-visual" aria-hidden="true">
-          <div class="hero-art"></div>
+          <div class="optical-stage"><div class="optical-sheet"><i></i><b></b><b></b><b></b><b></b></div><div class="loupe"><div class="loupe-handle"></div><div class="loupe-rim"><div class="loupe-glass"></div></div></div></div>
           <span class="art-corner top"></span><span class="art-corner bottom"></span>
         </div>
       </section>
@@ -79,7 +80,7 @@
     </div>
     <section class="shell workspace" id="detector-view" hidden>
       <div class="intake-layout">
-        <header class="intake-intro"><div id="intake-icon" aria-hidden="true"></div><span class="eyebrow" id="detector-family"></span><h1 id="detector-title"></h1><p id="detector-description"></p>
+        <header class="intake-intro"><div id="intake-icon" aria-hidden="true"></div><span class="eyebrow" id="detector-family"></span><h1 id="detector-title"></h1><p id="detector-description"></p><div class="intake-art" aria-hidden="true"><i></i><span id="intake-plate"></span><b data-icon="scan"></b></div>
           <nav id="detector-tabs" aria-label="AI detector categories" hidden></nav>
           <aside id="recent-reports" class="recent-reports" aria-label="Recent detector reports"></aside>
         </header>
@@ -93,6 +94,10 @@
         </form>
       </div>
       <div id="result" aria-live="polite" aria-busy="false"></div>
+    </section>
+    <section class="shell auth-workspace" id="auth-view" hidden>
+      <div class="auth-intro"><img src="/static/claimven-192.png" alt="" width="48" height="48"><h1 id="auth-heading"></h1><p id="auth-blurb"></p><div class="auth-illustration" aria-hidden="true"><span data-icon="news"></span><span data-icon="lock"></span></div><a class="text-link" href="#home">Back to ClaimVen</a></div>
+      <div id="auth-page-body" class="auth-form-panel"></div>
     </section>
     <section class="shell workspace" id="resource-view" hidden></section>
   </main>

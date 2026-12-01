@@ -73,11 +73,13 @@ function paintMenu() {
     !auth.allowed && ['signin','Sign in','user'],
     session && ['profile','Profile details','user'],
     session && ['security','Account & security','lock'],
-    ['settings','Preferences & privacy','layers'],
+    ['settings','Preferences & privacy','settings'],
     session && ['connected','Connected accounts','link'],
     (session || (config.local_token && localToken)) && ['logout','Sign out','logout'],
   ].filter(Boolean);
-  menu.innerHTML = '<p><strong>' + esc(profileName()) + '</strong></p>' +
+  menu.innerHTML = '<div class="menu-identity"><span class="menu-avatar">' + (session ? esc(profileName().slice(0,1).toUpperCase()) : icon('user')) + '</span><div><strong>'+esc(profileName())+'</strong>' +
+    (session?.user?.email && profileName() !== session.user.email ? '<small>'+esc(session.user.email)+'</small>' : '')+'</div></div>' +
+    (config.supabase && !session ? '<a href="#signup">'+icon('user')+'Create an account</a>' : '') +
     links.map(([tab,label,symbol]) => '<button type="button" data-account="' + tab + '">' + icon(symbol) + esc(label) + '</button>').join('') +
     '<a href="#history">' + icon('history') + 'Analysis history</a>';
 }
@@ -158,11 +160,39 @@ const titles = { signin:'Welcome to ClaimVen', register:'Create your account', p
 
 function openAccount(tab = 'signin') {
   menuToggle(false);
+  if (client && ['register','signin'].includes(tab)) {
+    if (dialog.open) dialog.close();
+    location.hash = tab === 'register' ? 'signup' : 'login';
+    return;
+  }
   accountTab = tab;
   $('account-title').textContent = titles[tab] || 'Your account';
   body.innerHTML = accountContent(tab) + accountStatus;
   if (!dialog.open) dialog.showModal();
 }
+export function renderAuthPage(page, ready) {
+  const host = $('auth-page-body');
+  const registering = page === 'signup';
+  $('auth-heading').textContent = registering ? 'Create your account.' : 'Welcome back.';
+  $('auth-blurb').textContent = 'Keep your verification reports, evidence and account preferences in one private workspace.';
+  if (!ready || !client || session) {
+    host.innerHTML = !ready ? '<p role="status">Loading account services…</p>' : session ?
+      '<h2>You are signed in</h2><p>'+esc(profileName())+'</p><a class="button primary" href="#history">Open your history</a>' :
+      '<h2>Account service unavailable</h2><p>'+esc(loadError || 'This workspace needs a Supabase connection for sign-in.')+'</p>';
+    return;
+  }
+  const heading = registering ? 'Sign up with email' : 'Sign in with email';
+  const contact = field('Phone number (optional)','contact_phone','tel','tel','maxlength="28" placeholder="+91 98765 43210"');
+  host.innerHTML = '<h2>'+heading+'</h2>'+form(registering?'register':'signin',
+    (registering ? field('Full name','full_name','text','name','required maxlength="80"') : '') +
+    field('Email address','email','email','email','required maxlength="254"') +
+    (registering ? contact : '') + field('Password','password','password',registering?'new-password':'current-password',registering?'required minlength="8"':'required') +
+    (registering ? '<small>Use at least eight characters. Verify your email to activate your account.</small>' : '') + submit(registering?'Create account':'Sign in')) +
+    '<p class="status" data-page-status role="status" hidden></p><div class="auth-divider">or</div><button class="button secondary google-option" type="button" disabled>Continue with Google <small>Coming soon</small></button>' +
+    (providers.phone ? action('Continue with phone','phone') : '') +
+    (!registering ? action('Forgot password?','reset') : '') + '<p class="auth-switch">'+(registering?'Already have an account? <a href="#login">Sign in</a>':'New to ClaimVen? <a href="#signup">Create an account</a>')+'</p>';
+}
+
 function dismiss() {
   if (!dialog.open || dialog.classList.contains('closing')) return;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { dialog.close(); return; }
@@ -171,13 +201,16 @@ function dismiss() {
 }
 function redirect(recovery = false) { return location.origin + '/' + (recovery ? '?recover=1' : ''); }
 async function run(operation, trigger) {
+  const status = trigger.closest('#auth-page-body')?.querySelector('[data-page-status]') || $('account-status');
+  const originalText = trigger.textContent;
   trigger.disabled = true;
+  trigger.setAttribute('aria-busy','true');
+  if (trigger.type === 'submit') trigger.textContent = 'Please wait…';
   try { await operation(); }
   catch (error) {
-    const status = $('account-status');
     if (status) renderStatus(status, error.message || 'Account operation failed. Try again.');
     else toast(error.message || 'Account operation failed.');
-  } finally { trigger.disabled = false; }
+  } finally { trigger.disabled = false; trigger.removeAttribute('aria-busy'); if (trigger.type === 'submit') trigger.textContent = originalText; }
 }
 function unwrap(response) { if (response.error) throw response.error; return response.data; }
 
@@ -195,11 +228,16 @@ const handlers = {
     changeHandler(true);
     dismiss();
   },
-  signin: async data => { unwrap(await client.auth.signInWithPassword(data)); dismiss(); },
+  signin: async data => { unwrap(await client.auth.signInWithPassword(data)); dismiss(); if (location.hash === '#login') location.hash='history'; },
   register: async data => {
-    const response = unwrap(await client.auth.signUp({ ...data, options:{emailRedirectTo:redirect()} }));
+    const full_name = (data.full_name || '').trim();
+    if (!full_name) throw new Error('Enter your full name.');
+    const phone = (data.contact_phone || '').replace(/[\s()-]/g,'');
+    if (phone && !/^\+?[1-9]\d{6,14}$/.test(phone)) throw new Error('Enter a valid phone number, including the country code.');
+    const response = unwrap(await client.auth.signUp({email:data.email.trim(),password:data.password,
+      options:{emailRedirectTo:redirect(),data:{full_name,...(phone ? {contact_phone:phone} : {})}}}));
     if (response.session) dismiss();
-    else renderStatus($('account-status'), 'Check your email for the confirmation link.');
+    else renderStatus($('auth-page-body').querySelector('[data-page-status]') || $('account-status'), 'Check your email for the confirmation link.');
   },
   'verify-sms': async data => {
     unwrap(await client.auth.verifyOtp({phone:pendingPhone, token:data.code, type:'sms'}));
@@ -320,19 +358,21 @@ export async function initAccount(onChange) {
   };
   dialog.querySelector('[data-close]').onclick = dismiss;
   dialog.addEventListener('cancel', event => { event.preventDefault(); dismiss(); });
-  body.addEventListener('submit', event => {
-    const kind = event.target.dataset.accountForm;
-    if (!kind) return;
-    event.preventDefault();
-    run(() => handlers[kind](Object.fromEntries(new FormData(event.target))), event.submitter);
-  });
-  body.onclick = event => {
-    const button = event.target.closest('[data-auth-action]');
-    if (!button) return;
-    const operation = actions[button.dataset.authAction];
-    if (operation) run(operation,button);
-    else openAccount(button.dataset.authAction);
-  };
+  for (const panel of [body,$('auth-page-body')]) {
+    panel.addEventListener('submit', event => {
+      const kind = event.target.dataset.accountForm;
+      if (!kind) return;
+      event.preventDefault();
+      run(() => handlers[kind](Object.fromEntries(new FormData(event.target))), event.submitter);
+    });
+    panel.onclick = event => {
+      const button = event.target.closest('[data-auth-action]');
+      if (!button) return;
+      const operation = actions[button.dataset.authAction];
+      if (operation) run(operation,button);
+      else openAccount(button.dataset.authAction);
+    };
+  }
   try {
     const response = await fetch('/api/config', {cache:'no-store'});
     const data = await response.json();

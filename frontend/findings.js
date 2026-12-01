@@ -1,10 +1,10 @@
 import { esc, icon, safeLink } from './dom.js';
 
 const labels = [
-  ['Detection result','scan'], ['Fake probability','layers'], ['Confidence breakdown','layers'],
+  ['Detection result','scan'], ['Fake probability','probability'], ['Confidence breakdown','confidence'],
   ['Text & image analysis','media'], ['Source credibility','link'], ['Evidence matching','evidence'],
-  ['Contradiction detection','news'], ['Key AI indicators','scan'], ['Originality & authenticity','evidence'],
-  ['Human vs AI likelihood','user'], ['Reason for detection','text'], ['Evidence & features','layers'],
+  ['Contradiction detection','conflict'], ['Key AI indicators','indicators'], ['Originality & authenticity','originality'],
+  ['Human vs AI likelihood','user'], ['Reason for detection','reason'], ['Evidence & features','sources'],
 ];
 const pct = n => Number.isFinite(n) ? (100*n).toLocaleString(undefined,{maximumFractionDigits:1})+'%' : '';
 const bar = (label,n) => '<div class="finding-bar"><span>'+esc(label)+'</span><strong>'+pct(n)+'</strong><meter min="0" max="1" value="'+n+'" aria-label="'+esc(label)+'"></meter></div>';

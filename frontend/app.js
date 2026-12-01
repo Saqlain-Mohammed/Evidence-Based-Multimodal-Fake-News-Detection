@@ -1,6 +1,7 @@
+import './optics.js';
 import { reportPreview } from './findings.js';
 import { $, esc, icon, icons, renderStatus, safeLink, toast } from './dom.js';
-import { auth, initAccount } from './account.js';
+import { auth, initAccount, renderAuthPage } from './account.js';
 import { renderReport } from './reports.js';
 
 import { submitFile } from './uploads.js';
@@ -162,7 +163,7 @@ function renderInputs() {
   const host = $('input-fields');
   $('input-tabs').hidden = info.tabs.length < 2;
   $('input-tabs').innerHTML = info.tabs.map(tab => '<button type="button" data-input-tab="' +
-    esc(tab) + '" aria-pressed="' + (state.tab === tab) + '">' + tab + '</button>').join('');
+    esc(tab) + '" aria-pressed="' + (state.tab === tab) + '">' + icon(({'Paste text':'text','Article URL':'link','Upload file':'upload','Dropbox':'box'})[tab] || 'text') + tab + '</button>').join('');
   let html = '';
   if (state.tab === 'Paste text') {
     html = '<label class="field">Paste your ' + (active === 'news' ? 'claim or article' : 'text') +
@@ -270,6 +271,8 @@ function renderDetector(key) {
   $('input-description').textContent = key === 'news' ? 'Choose how to submit the content.' : info.formats.replace('30 MB',uploadLabel());
   $('input-title').textContent = ({news:'What claim would you like to check?',text:'Examine a piece of writing',image:'Select an image to inspect',video:'Select a video to inspect',audio:'Select a recording to inspect'})[key];
   $('intake-icon').innerHTML = icon(info.icon);
+  $('intake-plate').innerHTML = icon(info.icon);
+  $('detector-view').dataset.kind = key;
   $('input-icon').innerHTML = icon(info.icon);
   $('detector-tabs').hidden = key === 'news';
   $('detector-tabs').innerHTML = Object.entries(detectors).slice(1).map(([name, definition]) =>
@@ -520,10 +523,13 @@ function route(moveFocus = false) {
   const version = ++routeVersion;
   const [raw,detail] = location.hash.slice(1).split('/');
   const page = ({workspace:'news',method:'home',capabilities:'home',workflow:'home'})[raw] || raw;
-  screen = ['news','ai'].includes(page) ? 'detector' : Object.hasOwn(resources,page) ? 'resource' : 'home';
+  screen = ['login','signup'].includes(page) ? 'auth' : ['news','ai'].includes(page) ? 'detector' : Object.hasOwn(resources,page) ? 'resource' : 'home';
   $('home-view').hidden = screen !== 'home';
   $('detector-view').hidden = screen !== 'detector';
   resource.hidden = screen !== 'resource';
+  $('auth-view').hidden = screen !== 'auth';
+  if (screen === 'auth') renderAuthPage(page, initiated);
+  else $('auth-page-body').replaceChildren();
   document.querySelectorAll('[data-nav]').forEach(link => {
     if (link.dataset.nav === (screen === 'home' ? 'home' : page)) link.setAttribute('aria-current','page');
     else link.removeAttribute('aria-current');
