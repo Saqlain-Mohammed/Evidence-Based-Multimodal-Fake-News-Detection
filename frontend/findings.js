@@ -27,7 +27,7 @@ export function reportPreview() {
     labels.map(([label,symbol])=>'<li>'+icon(symbol)+esc(label)+'</li>').join('')+'</ol></section>';
 }
 
-export function findingsBoard(r) {
+export function findingsBoard(r, preview) {
   const signals=r.signals || [], f=r.findings || {};
   const kind=r.input_kind || (['image','video','audio'].includes(r.mode)?r.mode:'text');
   const news=['news','all'].includes(r.mode);
@@ -47,38 +47,49 @@ export function findingsBoard(r) {
   const classification=f.classification || r.verdict || 'Inconclusive';
   const reason=f.reason || r.summary || 'The report did not record a reason.';
   const sources=evidence.slice(0,3).map(row=>safeLink(row.url)?'<a class="finding-source" href="'+safeLink(row.url)+'" target="_blank" rel="noopener noreferrer">'+esc(row.title || row.source)+icon('arrow-up')+'</a>':'').join('');
-  const details=[];
-  function add(value,body='',style='') { details.push({value,body,style}); }
-  add(classification,note(news?'Verdict for the submitted claim.':'Assessment for the submitted '+kind+'.'),'verdict');
-  add(pct(primary?.probability) || 'Unscored',note(primary ? primary.name+' · '+(news?'Likelihood of a learned article pattern. Factual verification needs source evidence.':primary.explanation) :
-    (news?'An article score needs enough readable text.':'This input has no applicable model estimate.')), 'score');
-  if(Number.isFinite(primary?.probability)) details[1].graphic = '<span class="score-dial" style="--arc:'+360*primary.probability+'deg" aria-hidden="true"></span>';
-  add(measured.length+' scored '+(measured.length===1?'signal':'signals'), measured.map(s=>bar(s.name,s.probability)).join('') || note(signals[0]?.explanation || 'No usable signal was recorded.'));
-  add(kind==='image'?(visual || 'Image inspected'):kind==='text'?(passages.length?passages.length+' scored '+(passages.length===1?'passage':'passages'):'Submitted text'):kind==='video'?'Video frames':'Audio recording',
-    note(kind==='image'?(r.vision?.note || 'Image generation and editing are scored separately.'):
-      kind==='text'?(passages.length?'An excerpt from the highest-scoring passage appears below.':article?.explanation || text?.explanation || 'No passage-level results were recorded.'):
-      kind==='video'?'Inspect sampled frames and candidate edit times in Video review.':'Inspect the waveform and candidate speech edits in Audio review.')+
-    mediaSnapshot(signals,passages));
-  add(Number.isFinite(source.source_score)?source.source_score.toFixed(2)+' / 1':source.domain?'Unrated source':'No source URL',
-    (Number.isFinite(source.source_score)?bar('Publisher rating',source.source_score):'')+note(source.domain?source.domain+' · '+(source.note || source.status):news?'Submit the article URL to check its publisher.':'Publisher credibility applies to a sourced news claim.'));
-  add(evidence.length?evidence.length+' retrieved':r.evidence?.status==='not_requested'?'Lookup off':'No matches',
-    sources || note(news?(r.evidence?.status==='not_requested'?'Enable “Look up related reporting” when submitting a claim.':'The lookup returned no relevant reporting. Try a more specific claim.'):'Use the News Detector to compare a factual claim with reporting.'));
-  add(comparisons.length?conflicts.length+' candidate conflicts':'No comparison',
-    note(conflicts[0]?.passage || (comparisons.length?'Compared '+comparisons.length+' passage(s). A model comparison still needs review.':'A related passage or comparison reference is needed to check for conflicting statements.')));
-  add(indicators.length?indicators.length+' observed':text && terms.length?'Writing patterns':'No specific indicator',
-    indicators.length?'<ul>'+indicators.slice(0,3).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':text && terms.length?words(terms.slice(0,4)):note('No separate AI indicator was recorded for this input.'));
-  add(Number.isFinite(originality)?originality.toFixed(1)+'% original to reference':kind==='text'?'No reference score':'Provenance unverified',
-    note(Number.isFinite(originality)?'Share of words outside matching five-word sequences in the supplied reference.':kind==='text'?'Use the Text Detector with a comparison reference to measure overlap.':'Generation and editing scores alone cannot establish origin or ownership.'));
-  const p=binary?.probability;
-  const negative={text:'Human-written',image:'Photographic',audio:'Recorded speech'}[kind];
-  if(Number.isFinite(p)) {
-    const positive={text:'AI-written',image:'AI-generated',audio:'Synthetic speech'}[kind];
-    add('Model class comparison','<div class="balance" aria-hidden="true"><i style="width:'+100*p+'%"></i></div><div class="balance-labels">'+
-      [[positive,p],[negative,1-p]].map(([name,v])=>'<button type="button" aria-pressed="false" data-class-name="'+name+'" data-class-score="'+pct(v)+'">'+name+' <strong>'+pct(v)+'</strong></button>').join('')+'</div><output class="class-readout" aria-live="polite"></output>');
-  } else add('Unscored',note(news?'The news model evaluates article patterns. Use the AI Detector to assess authorship.':'This detector has no supported human-versus-AI estimate for the submission.'));
-  add('Why this result?',note(reason));
-  add(measured.length+' model '+(measured.length===1?'output':'outputs'), note(evidence.length+' linked source results. Inspect the measurements, excerpts and media below.')+
-    '<button type="button" class="inspect-signals">Inspect supporting data '+icon('arrow')+'</button>');
-  return '<section class="findings-board"><header><span class="eyebrow">ANALYSIS</span><h3>12 findings</h3></header><div class="findings-grid">'+details.map(({value,body,style,graphic},i)=>
-    '<section class="finding-tile '+(style || '')+'"><h4>'+icon(labels[i][1])+esc(labels[i][0])+'</h4>'+(i===1 && primary?'<span class="target-label">'+esc(f.target || primary.name)+'</span>':'')+(graphic || '')+'<strong class="finding-value">'+esc(value)+'</strong>'+body+'</section>').join('')+'</div></section>';
+  const escapeValue = value => '<strong class="finding-value">'+esc(value)+'</strong>';
+  const card = (area,title,symbol,content,badge='') => '<section class="finding-tile board-card '+area+'"><header><h4>'+icon(symbol)+esc(title)+'</h4>'+
+    (badge?'<span class="board-badge">'+esc(badge)+'</span>':'')+'</header><div class="board-body">'+content+'</div></section>';
+  const quick = measured.slice(0,3).map(row=>bar(row.name,row.probability)).join('') || note(primary?.explanation || 'No signal could be scored.');
+  const score = primary?.probability;
+  const scoreLabel = news?'Article pattern':({image:'AI generation',text:'AI writing',audio:'Synthetic speech',video:'Deepfake signal'})[kind];
+  const banner = '<div class="verdict-banner"><section class="finding-tile verdict"><h4>'+icon('lock')+'Detection Result</h4><h2 class="finding-value">'+esc(classification)+'</h2>'+
+    note(news?'Assessment for the submitted claim.':'Assessment for the submitted '+kind+'.')+'<p class="verdict-note">'+icon('evidence')+esc(classification==='Inconclusive'?'Insufficient evidence for a definitive result.':reason)+'</p></section>'+
+    '<section class="finding-tile score"><div class="probability-ring" style="--arc:'+ (Number.isFinite(score)?360*score:0)+'deg"><div>'+
+    escapeValue(pct(score)||'Unscored')+'<h4>'+esc(scoreLabel || 'Model score')+'</h4></div></div></section>'+
+    '<section class="quick-take"><h3>'+icon('confidence')+'Quick Take</h3>'+quick+'</section></div>';
+  const snapshot = mediaSnapshot(signals,passages);
+  const imagePreview = kind==='image' && preview ? '<img class="inspected-image" alt="Submitted image" src="'+esc(preview)+'">' : '';
+  const mediaPreview = preview && ['audio','video'].includes(kind) ? '<'+kind+' class="inspected-player" controls preload="metadata" src="'+esc(preview)+'"></'+kind+'>' : '';
+  const content = imagePreview || mediaPreview || snapshot || '<blockquote>'+esc(r.title || 'No excerpt retained.')+'</blockquote>';
+  const inspection = card('inspected','Inspected Content',kind,(imagePreview?'<button class="expand-image" type="button" aria-label="Expand submitted image">'+icon('arrow-up')+'</button>':'')+content+
+    note(kind==='image' ? (visual?'Possible subject · '+visual:r.vision?.note || 'Image features were inspected.') :
+      kind==='text' ? (news?'Submitted claim or article excerpt.':'Submitted writing.') : 'Review the detailed media timeline below.'));
+  const model = binary || primary;
+  const positive = model===article?'Fake-news article pattern':model?.name || 'Model class';
+  const negative = model===article?'Genuine-news article pattern':({image:'Photographic',text:'Human-written',audio:'Recorded speech',video:'Original video class'})[kind];
+  const classes = Number.isFinite(model?.probability) ? [[positive,model.probability],[negative,1-model.probability]].map(([label,n])=>
+    '<button type="button" class="class-track" data-class-name="'+esc(label)+'" data-class-score="'+pct(n)+'" aria-pressed="false">'+bar(label,n)+'</button>').join('')+
+    '<output class="class-readout" aria-live="polite"></output>' : note(model?.explanation || 'No model class comparison is available.');
+  const analysis = card('analysis','AI Model Analysis','indicators',classes);
+  const observations = indicators.length ? indicators.map(x=>'<li>'+esc(x)+'</li>').join('') :
+    terms.length ? '<li>'+words(terms.slice(0,4))+'</li>' : '';
+  const ai = card('indicators','Key AI Indicators','layers',observations?'<ul>'+observations+'</ul>':note('No specific indicator was recorded.'),indicators.length?indicators.length+' observed':'');
+  const sourceCard = card('source','Source Credibility','link',escapeValue(Number.isFinite(source.source_score)?source.source_score.toFixed(2)+' / 1':source.domain?'Unrated source':'No source URL')+
+    note(source.domain ? source.domain+' · '+(source.note || source.status) : 'Publisher credibility applies to a sourced claim.'));
+  const contradiction = card('contradiction','Contradiction Check','conflict',escapeValue(comparisons.length?conflicts.length+' candidate conflicts':'No comparison')+
+    note(conflicts[0]?.passage || (comparisons.length?comparisons.length+' passage comparisons inspected.':'No related passage or reference for comparison.')));
+  const origin = card('origin','Origin & Authenticity','lock',escapeValue(Number.isFinite(originality)?originality.toFixed(1)+'% relative originality':'Provenance unverified')+
+    note(Number.isFinite(originality)?'Words outside five-word matches against your reference.':'A model score alone cannot establish origin or ownership.'));
+  const coverage = signals.length ? measured.length/signals.length : 0;
+  const confidence = card('confidence','Confidence Breakdown','confidence','<div class="confidence-content"><div class="coverage-ring" style="--arc:'+360*coverage+'deg"><div><strong>'+
+    measured.length+'</strong><small>Scored signals</small></div></div><ul>'+signals.map(row=>'<li><span>'+esc(row.name)+'</span><b>'+ (pct(row.probability)||'Unscored')+
+    '</b></li>').join('')+'</ul></div>');
+  const explanation = card('reason','Reason for This Result','reason','<ul><li>'+esc(reason)+'</li>'+
+    (news && Number.isFinite(score)?'<li>The article-pattern score measures writing patterns. Verifying a claim requires source evidence.</li>':'')+'</ul>');
+  const evidenceCard = card('outputs','Evidence & Outputs','sources','<section class="finding-tile evidence-match"><h4>Evidence matching</h4>'+
+    note(evidence.length?evidence.length+' linked source results.':r.evidence?.status==='not_requested'?'Live source lookup was off.':'No matching sources retrieved.')+sources+'</section>'+
+    '<button type="button" class="inspect-signals">Inspect Supporting Data '+icon('arrow')+'</button>',measured.length+(measured.length===1?' output':' outputs'));
+  return '<section class="findings-board dashboard">'+banner+'<div class="findings-grid report-mosaic">'+inspection+'<div class="model-stack"><div class="model-row">'+analysis+ai+
+    '</div><div class="context-row">'+sourceCard+contradiction+origin+'</div></div></div><div class="bottom-row">'+confidence+explanation+evidenceCard+'</div></section>';
 }

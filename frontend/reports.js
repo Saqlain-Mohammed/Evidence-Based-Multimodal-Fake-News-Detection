@@ -179,16 +179,30 @@ export function renderReport(container, report, options) {
   const type = report.input_kind || (['image','video','audio'].includes(report.mode) ? report.mode : 'text');
   const visual = {image:imageDetails, video:videoDetails, audio:audioDetails, text:textDetails}[type] || textDetails;
   const includeEvidence = ['news','all'].includes(report.mode) || report.evidence?.items?.length;
-  container.innerHTML = '<article class="surface report"><div class="card-heading"><div><span class="eyebrow">ANALYSIS REPORT</span><h2>' +
-    esc(report.findings?.classification || report.verdict) + '</h2><p class="report-meta">' + esc(report.title) + '</p></div><div class="report-tools">' +
-    button('Download JSON','download','download') +
-    (report.saved === false ? '' : button('Copy private link','copy','link')) +
-    '</div></div><p>' + esc(report.findings?.reason || report.summary) + '</p>' + findingsBoard(report) +
+  container.innerHTML = '<article class="surface report dashboard-report">'+findingsBoard(report,options.preview)+
+    '<div class="report-actions"><p class="report-meta">'+esc(report.title)+'</p><div class="report-tools">'+button('Download JSON','download','download')+
+    (report.saved === false ? '' : button('Copy private link','copy','link'))+'</div></div>'+
     section('Detector scores','<div class="metric-list">' + report.signals.map(meter).join('') + '</div>') +
     visual(report,options.preview) + (includeEvidence ? evidenceDetails(report) : '') +
     chatDetails(options.generative) + section('Interpretation','<p>' + esc(report.fusion?.note) + '</p>' +
       '<ul>' + (report.limitations || []).map(text => '<li>' + esc(text) + '</li>').join('') + '</ul>') + '</article>';
   container.querySelector('[data-report-action=download]').onclick = () => download(report);
+  const expand = container.querySelector('.expand-image');
+  if (expand) expand.onclick = () => {
+    const viewer = document.createElement('dialog');
+    viewer.className = 'report-image-viewer';
+    viewer.setAttribute('aria-label','Submitted image');
+    const original = container.querySelector('.inspected-image').cloneNode();
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'button secondary';
+    close.textContent = 'Close image';
+    close.onclick = () => viewer.close();
+    viewer.append(original,close);
+    container.append(viewer);
+    viewer.addEventListener('close',() => { viewer.remove(); expand.focus(); },{once:true});
+    viewer.showModal();
+  };
   const supporting = container.querySelector('.metric-list').closest('section');
   supporting.tabIndex = -1;
   container.querySelector('.inspect-signals').onclick = () => {
