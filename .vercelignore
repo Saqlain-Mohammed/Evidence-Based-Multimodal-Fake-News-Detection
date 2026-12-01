@@ -13,8 +13,9 @@ preprocessing/
 tests/
 supabase/
 training/data/
-models/*
-!models/public/
+models/baselines/
+models/*.pkl
+models/*.pt
 models/public/**/split_manifest.json
 data/*
 !data/catalog.json
