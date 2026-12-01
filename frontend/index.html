@@ -10,11 +10,11 @@
   <link rel="apple-touch-icon" href="/static/claimven-192.png">
   <link rel="manifest" href="/static/manifest.webmanifest?v=17">
   <link rel="stylesheet" href="/static/motion.css">
-  <link rel="stylesheet" href="/static/styles.css?v=17">
-  <link rel="stylesheet" href="/static/studio.css?v=18">
+  <link rel="stylesheet" href="/static/styles.css?v=19">
+  <link rel="stylesheet" href="/static/studio.css?v=19">
   <link rel="stylesheet" href="/static/dashboard.css?v=17">
   <script src="/static/theme.js"></script>
-  <script type="module" src="/static/app.js?v=17"></script>
+  <script type="module" src="/static/app.js?v=19"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -81,18 +81,21 @@
     </div>
     <section class="shell workspace" id="detector-view" hidden>
       <div class="intake-layout">
-        <header class="intake-intro"><div id="intake-icon" aria-hidden="true"></div><span class="eyebrow" id="detector-family"></span><h1 id="detector-title"></h1><p id="detector-description"></p><div class="intake-art" aria-hidden="true"><i></i><span id="intake-plate"></span><b data-icon="scan"></b></div>
+        <header class="intake-intro">
+          <div class="intake-heading">
+            <div id="intake-icon" aria-hidden="true"></div>
+            <div><h1 id="detector-title"></h1><p id="detector-description"></p></div>
+          </div>
           <nav id="detector-tabs" aria-label="AI detector categories" hidden></nav>
-          <aside id="recent-reports" class="recent-reports" aria-label="Recent detector reports"></aside>
         </header>
-        <form class="surface composer" id="analysis-form">
-          <div class="card-heading"><div><h2 id="input-title">Content to analyze</h2><p id="input-description"></p></div><span class="tile-icon" id="input-icon" aria-hidden="true"></span></div>
+        <form class="surface composer" id="analysis-form" aria-labelledby="detector-title">
           <div id="input-tabs" class="segmented input-tabs" aria-label="Input type"></div>
           <div id="input-fields"></div>
           <label id="live-row" class="check-row"><input type="checkbox" id="live"><span><strong>Look up related reporting</strong><small>Sends a short search query to public evidence providers.</small></span></label>
           <button class="button primary run-button" id="run" type="submit"><span data-icon="scan"></span> Analyze content <span data-icon="arrow"></span></button>
           <p id="analysis-error" class="status" role="alert" hidden></p>
         </form>
+        <aside id="recent-reports" class="recent-reports" aria-label="Recent detector reports"></aside>
       </div>
       <div id="result" aria-live="polite" aria-busy="false"></div>
     </section>

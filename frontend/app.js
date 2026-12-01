@@ -14,15 +14,15 @@ const uploadLimit = () => active === 'news' ? Math.max(auth.config.upload_limit_
   auth.config.ai_upload_limit_bytes || 20_000_000;
 const uploadLabel = () => uploadLimit() === 30 * 1024 * 1024 ? '30 MB' : (uploadLimit()/1_000_000) + ' MB';
 const detectors = {
-  news: { name:'News Detector', icon:'news', description:'Investigate a claim or article and compare the available evidence. Media files receive their corresponding authenticity checks.',
+  news: { name:'News Detector', icon:'news', description:'Compare claims with related reporting.',
     tabs:['Paste text','Article URL','Upload file','Dropbox'], accept:[docs,images,videos,audio].join(','), formats:'Text, image, video, or audio · Up to 30 MB' },
-  text: { name:'Text Detector', icon:'text', description:'Examine writing for AI-generation signals and compare the text with a source you supply.',
+  text: { name:'Text Detector', icon:'text', description:'Check for AI writing signals and overlap with a reference.',
     tabs:['Paste text','Upload file'], accept:docs, formats:'TXT, Markdown, PDF, or DOCX · Up to 30 MB' },
-  image: { name:'Image Detector', icon:'image', description:'Check separate AI-generation and manipulation signals. Review model attention and candidate regions.',
+  image: { name:'Image Detector', icon:'image', description:'Inspect generation and manipulation signals.',
     tabs:['Upload file'], accept:images, formats:'PNG, JPG, or WEBP · Up to 30 MB' },
-  video: { name:'Video Detector', icon:'video', description:'Check deepfake and frame-deletion signals, then inspect candidate timestamps.',
+  video: { name:'Video Detector', icon:'video', description:'Inspect deepfake signals and possible missing frames.',
     tabs:['Upload file'], accept:videos, formats:'MP4, WEBM, AVI, or MOV · Up to 30 MB' },
-  audio: { name:'Audio Detector', icon:'audio', description:'Examine synthetic speech, edits, and voice conversion signals with playback and candidate intervals.',
+  audio: { name:'Audio Detector', icon:'audio', description:'Check for synthetic speech, voice conversion, and edits.',
     tabs:['Upload file'], accept:audio, formats:'WAV, FLAC, OGG, or M4A · Up to 30 MB' },
 };
 const states = new Map();
@@ -164,6 +164,7 @@ function renderInputs() {
   $('input-tabs').hidden = info.tabs.length < 2;
   $('input-tabs').innerHTML = info.tabs.map(tab => '<button type="button" data-input-tab="' +
     esc(tab) + '" aria-pressed="' + (state.tab === tab) + '">' + icon(({'Paste text':'text','Article URL':'link','Upload file':'upload','Dropbox':'box'})[tab] || 'text') + tab + '</button>').join('');
+  const importUnavailable = state.tab === 'Dropbox' && !auth.config.dropbox_key;
   let html = '';
   if (state.tab === 'Paste text') {
     html = '<label class="field">Paste your ' + (active === 'news' ? 'claim or article' : 'text') +
@@ -175,26 +176,34 @@ function renderInputs() {
     html = '<label class="field">Public URL<input type="url" name="url" required maxlength="4096" placeholder="https://example.com/article" value="' +
       esc(state.url) + '"><small>Use a public article, document, or supported media link.</small></label>';
   } else if (state.tab === 'Upload file') {
-    html = '<label class="drop-zone"><span>' + icon('upload') + '</span><strong>' +
-      (state.files.length ? esc(state.files.length === 1 ? state.files[0].name : state.files.length + ' files selected') : 'Choose or drop files') +
-      '</strong><small>' + esc(info.formats.replace('30 MB',uploadLabel())) + ' each</small><input type="file" multiple name="file" accept="' +
-      esc(info.accept) + '" aria-label="Choose files"></label>';
+    html = '<label class="drop-zone"><span class="upload-icon">' + icon('upload') + '</span>' +
+      '<span class="upload-copy"><strong>' + (state.files.length ? 'Choose other files' : 'Choose or drop files') +
+      '</strong><small id="upload-rules">' + esc(info.formats.replace('30 MB',uploadLabel())) +
+      ' each</small></span><input type="file" multiple name="file" accept="' +
+      esc(info.accept) + '" aria-label="Choose files" aria-describedby="upload-rules"></label>';
   } else if (auth.config.dropbox_key) {
     html = '<button type="button" id="choose-dropbox" class="button secondary">' + icon('download') + ' Choose from Dropbox</button>' +
       '<p>' + (state.dropbox ? esc(state.dropbox.name) : 'Select one supported document, image, video, or audio file.') + '</p>';
   } else {
-    html = '<p>Dropbox import requires a Dropbox Chooser app key. You can upload a local copy using Upload file.</p>';
+    html = '<div class="import-notice"><span>' + icon('box') + '</span><div><strong>Dropbox is unavailable</strong>' +
+      '<p>Upload a local copy of your file to continue.</p></div>' +
+      '<button type="button" class="button secondary" id="local-upload">Upload file</button></div>';
   }
-  if (active === 'news' && ['Upload file','Dropbox'].includes(state.tab))
-    html += '<label class="field">Article text or caption <small>Optional context for your file</small><textarea name="text" rows="3" maxlength="50000">' +
-      esc(state.text) + '</textarea></label>';
-  if (['news','text'].includes(active))
+  if (!importUnavailable && active === 'news' && ['Upload file','Dropbox'].includes(state.tab))
+    html += '<details ' + (state.text ? 'open' : '') + '><summary>Add context</summary>' +
+      '<label class="field">Article text or caption<textarea name="text" rows="3" maxlength="50000">' +
+      esc(state.text) + '</textarea></label></details>';
+  if (!importUnavailable && ['news','text'].includes(active))
     html += '<details ' + (state.reference ? 'open' : '') + '><summary>' +
       (active === 'text' ? 'Check overlap with a reference' : 'Add a comparison reference') +
       '</summary><label class="field">Reference text<textarea name="reference" maxlength="100000" rows="4">' +
       esc(state.reference) + '</textarea><small>Comparison is limited to the reference you supply.</small></label></details>';
   host.innerHTML = html;
-  $('live-row').hidden = active !== 'news';
+  $('run').hidden = importUnavailable;
+  $('local-upload')?.addEventListener('click', () => {
+    $('input-tabs').querySelector('[data-input-tab="Upload file"]').click();
+  });
+  $('live-row').hidden = active !== 'news' || importUnavailable;
   $('live').checked = state.live;
   host.querySelectorAll('input[type=url],textarea').forEach(input => {
     input.addEventListener('input', () => { state[input.name] = input.value; });
@@ -247,7 +256,7 @@ function renderInputs() {
 async function refreshRecent(key) {
   const host = $('recent-reports');
   const version = routeVersion;
-  host.innerHTML = '<div><strong>Recent ' + esc(key) + ' reports</strong><a href="#history">View history →</a></div><p></p>';
+  host.innerHTML = '<div><h2>Recent reports</h2><a href="#history">History ' + icon('arrow') + '</a></div><p></p>';
   const output = host.querySelector('p');
   if (!initiated || !auth.ready || !auth.allowed || auth.config.history_available === false) {
     output.textContent = auth.config.history_available === false ? 'Saved history is unavailable in guest mode.' : 'Sign in to see your saved reports.';
@@ -257,7 +266,7 @@ async function refreshRecent(key) {
   try {
     const {items} = await api('/history?mode=' + key + '&limit=3');
     if (version !== routeVersion) return;
-    output.innerHTML = items.length ? items.map(row => '<a href="#report/' + esc(row.id) + '">' + esc(row.title) + '</a>').join('') : 'No saved reports for this detector yet.';
+    output.innerHTML = items.length ? items.map(row => '<a href="#report/' + esc(row.id) + '">' + esc(row.title) + '</a>').join('') : 'No reports yet.';
   } catch (error) { output.textContent = error.message; }
 }
 function renderDetector(key) {
@@ -265,15 +274,10 @@ function renderDetector(key) {
   active = key;
   const info = detectors[key];
   const state = stateFor(key);
-  $('detector-family').textContent = key === 'news' ? 'CONTENT VERIFICATION' : 'AI & MEDIA FORENSICS';
   $('detector-title').textContent = info.name;
   $('detector-description').textContent = info.description;
-  $('input-description').textContent = key === 'news' ? 'Choose how to submit the content.' : info.formats.replace('30 MB',uploadLabel());
-  $('input-title').textContent = ({news:'What claim would you like to check?',text:'Examine a piece of writing',image:'Select an image to inspect',video:'Select a video to inspect',audio:'Select a recording to inspect'})[key];
   $('intake-icon').innerHTML = icon(info.icon);
-  $('intake-plate').innerHTML = icon(info.icon);
   $('detector-view').dataset.kind = key;
-  $('input-icon').innerHTML = icon(info.icon);
   $('detector-tabs').hidden = key === 'news';
   $('detector-tabs').innerHTML = Object.entries(detectors).slice(1).map(([name, definition]) =>
     '<a href="#ai/' + name + '" ' + (key === name ? 'aria-current="page"' : '') + '>' + icon(definition.icon) +
