@@ -15,10 +15,15 @@ def findings(report, text):
               'image_ai':'AI-generated image', 'audio':'Synthetic speech', 'video':'Deepfake video'}.get(task)
     label = 'Inconclusive'
     reason = 'The submitted content and available evidence do not establish a definitive classification.'
-    if not news and primary.get('verdict') == 'Higher risk' and score >= .90:
+    if news and (kind == 'text' or text.strip()):
+        label = 'Insufficient evidence'
+        reason = 'No agreeing published rating establishes this claim.'
+    elif kind == 'text':
+        reason = primary.get('explanation') or reason
+    elif not news and primary.get('verdict') == 'Higher risk' and score >= .90:
         label = 'Likely AI-generated'
         reason = f"The {primary['name']} detector assigned a higher score to its synthetic class."
-    elif not news and primary.get('verdict') == 'Lower risk' and score <= .10:
+    elif not news and kind in ('image', 'audio') and primary.get('verdict') == 'Lower risk' and score <= .10:
         label = {'text':'Likely human-written', 'image':'Likely photographic', 'audio':'Likely recorded speech'}[kind]
         reason = f"The {primary['name']} detector favored the original class on this input. Provenance remains unverified."
     if kind in ('image','audio','video') and label.startswith('Likely') and any(

@@ -8,6 +8,8 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from functools import lru_cache
 import hashlib
+import logging
+from contextlib import contextmanager
 import io
 import ipaddress
 import json
@@ -25,7 +27,7 @@ import xml.etree.ElementTree as ET
 from zipfile import BadZipFile
 
 import numpy as np
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from PIL import Image, UnidentifiedImageError
 from pydantic import BaseModel, Field
@@ -88,6 +90,8 @@ def registry():
         if (folder / 'report.json').exists():
             report = json.loads((folder / 'report.json').read_text(encoding='utf-8'))
         active = artifact.exists() and report is not None
+        if key == 'ai_text' and report and (folder / 'transfer_eval.json').exists():
+            report['transfer'] = json.loads((folder / 'transfer_eval.json').read_text(encoding='utf-8'))
         cross = folder / 'cross_domain.json'
         rows.append({'id': key, 'name': name, 'modality': modality, 'dataset': report.get('dataset',data) if active else data,
             'status': 'ready' if active else 'training_required', 'report': report if active else None,
@@ -137,6 +141,12 @@ def text_signal(task, text):
     if len(text.split()) < minimum:
         return {'id':task,'name':TASKS[task][0],'status':'insufficient_input','probability':None,
             'verdict':'More text needed','explanation':f'Provide at least {minimum} words. This model was trained on {"articles, not short factual claims" if task == "fake_news" else "passages"}.'}
+    if task == 'ai_text':
+        letters = [c for c in text if c.isalpha()]
+        if not letters or sum(c.isascii() for c in letters) < len(letters) / 2:
+            return {'id':task, 'name':TASKS[task][0], 'status':'unsupported_input',
+                    'probability':None, 'verdict':'English prose required',
+                    'explanation':'This model was evaluated on English prose. Submit an English passage.'}
     model = blob['model']
     p = model.predict_proba([text])[0][list(model.classes_).index(1)]
     note = ('A learned article-pattern score. It does not prove that a claim is false.' if task=='fake_news' else
@@ -641,7 +651,23 @@ def verify_media_container(extension, data):
         raise ValueError('The file does not match the selected media format.')
 
 
-def execute(mode,text,url,raw,filename,reference_text,live_evidence,save=True,dropbox_url=''):
+@contextmanager
+def analysis_stage(request_id, stage, timings):
+    start = time.monotonic()
+    outcome = 'failed'
+    try:
+        yield
+        outcome = 'ok'
+    finally:
+        timings[stage] = round((time.monotonic() - start) * 1000)
+        logging.getLogger('uvicorn.error').info(
+            'analysis request_id=%s stage=%s status=%s duration_ms=%d',
+            request_id, stage, outcome, timings[stage])
+
+
+def execute(mode,text,url,raw,filename,reference_text,live_evidence,save=True,dropbox_url='',request_id=None):
+    request_id = request_id or uuid.uuid4().hex
+    timings = {}
     started=time.monotonic(); signals=[]; ev={'status':'not_requested','items':[]}; refs=[]
     if dropbox_url:
         raw,_ = public_get(dropbox_url, MAX_BYTES, dropbox=True)
@@ -657,11 +683,24 @@ def execute(mode,text,url,raw,filename,reference_text,live_evidence,save=True,dr
         if Path(filename).suffix.lower() not in allowed[mode]:
             raise ValueError(f'Select a supported {mode} file.')
     if filename.lower().endswith(('.txt','.md','.docx','.pdf')) and raw:
-        text=(text+'\n'+extract_document(raw,filename)).strip(); raw=None
+        with analysis_stage(request_id, 'extraction', timings):
+            try:
+                extracted = extract_document(raw, filename)
+            except (ValueError, OSError, RuntimeError, KeyError, BadZipFile, ET.ParseError) as exc:
+                raise ValueError('Cannot read this document. Export an unlocked, text-based copy or paste the text.') from exc
+            if not extracted.strip():
+                raise ValueError('No readable text found. Paste the text or upload a document with selectable text.')
+            text = (text + '\n' + extracted).strip()
+            raw = None
     if reference_text.strip(): refs.append({'title':'Your comparison reference','text':reference_text})
     if mode in ('news','text','all') and text:
         if mode in ('news','all'): signals.append(text_signal('fake_news',text))
-        if mode in ('text','all'): signals.append(text_signal('ai_text',text))
+        if mode in ('text','all'):
+            with analysis_stage(request_id, 'text_inference', timings):
+                try:
+                    signals.append(text_signal('ai_text', text))
+                except Exception as exc:
+                    raise HTTPException(503, f'Text inference failed. Retry with the same input. Request {request_id}.') from exc
         if live_evidence:
             ev=evidence(text)
             # Headlines are not a full-document plagiarism corpus.
@@ -730,15 +769,23 @@ def execute(mode,text,url,raw,filename,reference_text,live_evidence,save=True,dr
     result['findings'] = findings(result, text)
     if input_kind == 'image':
         result['vision'] = vision
+    result.update(request_id=request_id, stage_ms=dict(timings))
+    if mode in ('news', 'text'):
+        result['verdict'] = result['findings']['classification']
     if save:
-        if cloud_accounts.SESSION.get():
-            cloud_accounts.reports('POST', payload={**{key: result[key] for key in ('id','created_at','mode','title')},
-                                                    'user_id': cloud_accounts.SESSION.get()[0], 'result':result},
-                                   prefer='return=minimal')
-        else:
-            with connection() as c:
-                c.execute('INSERT INTO reports VALUES (?,?,?,?,?)',(result['id'],result['created_at'],mode,result['title'],json.dumps(result)))
-                c.execute('INSERT INTO report_owners VALUES (?,?)',(result['id'],OWNER.get()))
+        try:
+            with analysis_stage(request_id, 'history_save', timings):
+                if cloud_accounts.SESSION.get():
+                    cloud_accounts.reports('POST', payload={**{key: result[key] for key in ('id','created_at','mode','title')},
+                                                            'user_id': cloud_accounts.SESSION.get()[0], 'result':result},
+                                           prefer='return=minimal')
+                else:
+                    with connection() as c:
+                        c.execute('INSERT INTO reports VALUES (?,?,?,?,?)',(result['id'],result['created_at'],mode,result['title'],json.dumps(result)))
+                        c.execute('INSERT INTO report_owners VALUES (?,?)',(result['id'],OWNER.get()))
+        except (HTTPException, sqlite3.Error, OSError, requests.RequestException):
+            result['saved'] = False
+            result['save_warning'] = 'Analysis completed. History could not be updated. Download this report to keep a copy.'
     return result
 
 def extract_document(raw,filename):
@@ -748,9 +795,16 @@ def extract_document(raw,filename):
         return raw.decode('utf-8-sig')[:50000]
     if filename.lower().endswith('.pdf'):
         from pypdf import PdfReader
-        reader=PdfReader(io.BytesIO(raw))
-        if len(reader.pages)>100: raise ValueError('PDF limit is 100 pages.')
-        return '\n'.join(p.extract_text() or '' for p in reader.pages)[:50000]
+        from pypdf.errors import PyPdfError
+        try:
+            reader=PdfReader(io.BytesIO(raw))
+            if reader.is_encrypted:
+                raise ValueError('Document is encrypted.')
+            if len(reader.pages)>100:
+                raise ValueError('PDF limit is 100 pages.')
+            return '\n'.join(p.extract_text() or '' for p in reader.pages)[:50000]
+        except PyPdfError as exc:
+            raise ValueError('Cannot read this PDF.') from exc
     import zipfile
     with zipfile.ZipFile(io.BytesIO(raw)) as z:
         info=z.getinfo('word/document.xml')
@@ -773,10 +827,11 @@ def datasets():
     return json.loads(p.read_text(encoding='utf-8'))
 
 @router.post('/analyze')
-async def analyze(mode:str=Form('all'),text:str=Form(''),url:str=Form(''),reference_text:str=Form(''),
+async def analyze(request:Request,mode:str=Form('all'),text:str=Form(''),url:str=Form(''),reference_text:str=Form(''),
                   live_evidence:bool=Form(False),file:UploadFile|None=File(None),
                   save:bool=Form(True),dropbox_url:str=Form(''),dropbox_name:str=Form(''),
                   storage_path:str=Form(''), original_name:str=Form('')):
+    request_id = getattr(request.state, 'analysis_id', None) or uuid.uuid4().hex
     if mode not in ('news','text','image','video','audio','all'): raise HTTPException(400,'Unknown detector mode.')
     if len(text)>50000 or len(reference_text)>100000: raise HTTPException(413,'Text exceeds the supported length.')
     if max(len(url), len(dropbox_url)) > 4096:
@@ -803,9 +858,9 @@ async def analyze(mode:str=Form('all'),text:str=Form(''),url:str=Form(''),refere
             if (file or storage_path) and not raw:
                 raise ValueError('The selected file is empty.')
             return await run_in_threadpool(execute,mode,text.strip(),url.strip(),raw,filename[:300],reference_text,
-                                           live_evidence,save,dropbox_url.strip())
+                                           live_evidence,save,dropbox_url.strip(),request_id)
     except (ValueError,UnidentifiedImageError,OSError,ET.ParseError,BadZipFile) as e:
-        raise HTTPException(400,str(e)) from e
+        raise HTTPException(400,f'{e} Request {request_id}.') from e
 
 @router.get('/history')
 def history(mode:str='', offset:int=0, limit:int=100, q:str=''):

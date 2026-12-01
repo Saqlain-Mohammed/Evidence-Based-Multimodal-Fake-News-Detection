@@ -25,7 +25,7 @@ function textDetails(report) {
   const overlaps = report.plagiarism;
   let result = '';
   if (passages.length) {
-    result += section('Passage comparison', '<p>Passages are scored independently. A highlight indicates a higher model score for that passage.</p>' +
+    result += section('Passage model signals', '<p>Passages are scored independently. A highlight indicates a higher model score for that passage.</p>' +
       passages.map(item => '<article class="evidence-card"><strong>' + percent(item.probability) +
         '</strong><p>' + snippet(item.text, item.probability >= .65) + '</p></article>').join(''));
   }
@@ -180,6 +180,7 @@ export function renderReport(container, report, options) {
   const visual = {image:imageDetails, video:videoDetails, audio:audioDetails, text:textDetails}[type] || textDetails;
   const includeEvidence = ['news','all'].includes(report.mode) || report.evidence?.items?.length;
   container.innerHTML = '<article class="surface report dashboard-report">'+findingsBoard(report,options.preview)+
+    (report.save_warning ? '<p role="status" class="status">'+esc(report.save_warning)+'</p>' : '')+
     '<div class="report-actions"><p class="report-meta">'+esc(report.title)+'</p><div class="report-tools">'+button('Download JSON','download','download')+
     (report.saved === false ? '' : button('Copy private link','copy','link'))+'</div></div>'+
     section('Detector scores','<div class="metric-list">' + report.signals.map(meter).join('') + '</div>') +

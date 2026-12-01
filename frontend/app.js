@@ -53,6 +53,8 @@ async function api(path, init = {}) {
   const result = await response.json().catch(() => null);
   if (!response.ok) {
     const detail = result?.detail;
+    if ([408, 504].includes(response.status)) throw new Error('Analysis timed out. Your input is ready to retry.');
+    if (response.status === 413 && !detail) throw new Error('The upload exceeds the request size limit. Choose a smaller file.');
     throw new Error(typeof detail === 'string' ? detail : 'The server could not complete the request. Check the input and try again.');
   }
   return result;
@@ -413,11 +415,21 @@ function renderBenchmarks(data) {
   const rows = [...data.models,...data.auxiliary.map(item => ({...item,name:item.id === 'tamper_mask' ? 'Tamper localization' : 'Evidence comparison',dataset:item.report.dataset}))];
   return rows.map(row => {
     const report = row.report;
+    const transfer = report?.transfer?.results;
+    const transferDetails = transfer ? '<details><summary>Independent news-writing benchmark</summary>' +
+      Object.entries(transfer).map(([name, slices]) => '<h3>' + esc(name) + '</h3>' +
+        ['article','short_excerpt'].map(key => {
+          const m = slices[key];
+          return '<p>' + (key === 'article' ? 'Full articles' : '50-word excerpts') + ' · ' +
+            m.human + ' human and ' + m.generated + ' generated · ' + percent(m.false_positive_rate) +
+            ' human falsely flagged · ' + percent(m.recall) + ' generated detected · ' +
+            percent(m.decisive_coverage) + ' outside the uncertainty band.</p>';
+        }).join('')).join('') + '</details>' : '';
     const test = report?.test || report?.mismatched || {};
     return '<article class="resource-row surface"><div><h2>' + esc(row.name) + '</h2><p>' +
       esc(row.dataset) + '</p><p>' + esc(report?.limitations || 'Evaluation details are supplied with the trained checkpoint.') +
       '</p>' + (row.cross_domain ? '<p>Cross-domain test: ' + esc(row.cross_domain.dataset) + ' · ' +
-        percent(row.cross_domain.test?.accuracy) + ' accuracy</p>' : '') + '</div><div class="benchmark-score">' +
+        percent(row.cross_domain.test?.accuracy) + ' accuracy</p>' : '') + transferDetails + '</div><div class="benchmark-score">' +
       (Number.isFinite(test.accuracy) ? '<strong>' + percent(test.accuracy) + '</strong><p>Benchmark accuracy</p>' :
         row.status === 'training_required' ? '<p>Training required</p>' : '') + '</div></article>';
   }).join('');

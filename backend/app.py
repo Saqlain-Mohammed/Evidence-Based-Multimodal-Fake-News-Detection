@@ -1,5 +1,8 @@
 """ClaimVen research server. All inference uses real-data v2 checkpoints."""
 from contextlib import asynccontextmanager
+import logging
+import time
+import uuid
 import os
 from pathlib import Path
 
@@ -80,6 +83,24 @@ async def identify(request, call_next):
             cloud_accounts.SESSION.reset(cloud_handle)
         if local_handle is not None:
             OWNER.reset(local_handle)
+
+
+@app.middleware('http')
+async def trace_analysis(request, call_next):
+    if request.url.path != '/api/v2/analyze' or request.method != 'POST':
+        return await call_next(request)
+    request.state.analysis_id = uuid.uuid4().hex
+    started = time.monotonic()
+    status = 500
+    try:
+        response = await call_next(request)
+        status = response.status_code
+        response.headers['X-Request-ID'] = request.state.analysis_id
+        return response
+    finally:
+        logging.getLogger('uvicorn.error').info(
+            'analysis request_id=%s stage=request http_status=%d duration_ms=%d',
+            request.state.analysis_id, status, round((time.monotonic() - started) * 1000))
 
 
 app.include_router(router)

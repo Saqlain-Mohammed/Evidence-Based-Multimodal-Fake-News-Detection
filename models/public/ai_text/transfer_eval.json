@@ -1,0 +1,70 @@
+{
+  "revisions": {
+    "essay": "46156ee2984b883a9506275ef52227af2a2e54b0",
+    "wp": "4cb95bc1e6eb5e92493a6c62f7e1f99aee5d42db",
+    "reuter": "e0435c37bb8dade24fb98f330209c6c54d2eb0c6"
+  },
+  "train": "essay",
+  "calibration": "wp",
+  "holdout": "reuter",
+  "holdout_sha256": "ccab97630502956ad8c762c01cb155fb70a9a47fdc8fb263bec59ea6b1eab48f",
+  "seed": 42,
+  "generators": {
+    "gpt_writing": 1000,
+    "gpt": 1000,
+    "claude": 1000,
+    "gpt_semantic": 1000,
+    "gpt_prompt1": 1000,
+    "gpt_prompt2": 1000
+  },
+  "results": {
+    "deployed": {
+      "article": {
+        "n": 7000,
+        "human": 1000,
+        "generated": 6000,
+        "false_positive_rate": 0.006,
+        "recall": 0.34933333333333333,
+        "brier": 0.24585724848783708,
+        "decisive_coverage": 0.5614285714285714
+      },
+      "short_excerpt": {
+        "n": 7000,
+        "human": 1000,
+        "generated": 6000,
+        "false_positive_rate": 0.0,
+        "recall": 0.004666666666666667,
+        "brier": 0.7711971222586556,
+        "decisive_coverage": 0.8701428571428571
+      },
+      "mixed_splices": {
+        "n": 1000,
+        "inconclusive_rate": 0.095
+      }
+    },
+    "candidate": {
+      "article": {
+        "n": 7000,
+        "human": 1000,
+        "generated": 6000,
+        "false_positive_rate": 0.053,
+        "recall": 0.8941666666666667,
+        "brier": 0.05175485266261243,
+        "decisive_coverage": 0.7832857142857143
+      },
+      "short_excerpt": {
+        "n": 7000,
+        "human": 1000,
+        "generated": 6000,
+        "false_positive_rate": 0.779,
+        "recall": 0.9366666666666666,
+        "brier": 0.12826290356146589,
+        "decisive_coverage": 0.9141428571428571
+      },
+      "mixed_splices": {
+        "n": 1000,
+        "inconclusive_rate": 0.187
+      }
+    }
+  }
+}

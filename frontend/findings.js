@@ -54,7 +54,7 @@ export function findingsBoard(r, preview) {
   const score = primary?.probability;
   const scoreLabel = news?'Article pattern':({image:'AI generation',text:'AI writing',audio:'Synthetic speech',video:'Deepfake signal'})[kind];
   const banner = '<div class="verdict-banner"><section class="finding-tile verdict"><h4>'+icon('lock')+'Detection Result</h4><h2 class="finding-value">'+esc(classification)+'</h2>'+
-    note(news?'Assessment for the submitted claim.':'Assessment for the submitted '+kind+'.')+'<p class="verdict-note">'+icon('evidence')+esc(classification==='Inconclusive'?'Insufficient evidence for a definitive result.':reason)+'</p></section>'+
+    note(news?'Assessment for the submitted claim.':'Assessment for the submitted '+kind+'.')+'<p class="verdict-note">'+icon('evidence')+esc(reason)+'</p></section>'+
     '<section class="finding-tile score"><div class="probability-ring" style="--arc:'+ (Number.isFinite(score)?360*score:0)+'deg"><div>'+
     escapeValue(pct(score)||'Unscored')+'<h4>'+esc(scoreLabel || 'Model score')+'</h4></div></div></section>'+
     '<section class="quick-take"><h3>'+icon('confidence')+'Quick Take</h3>'+quick+'</section></div>';

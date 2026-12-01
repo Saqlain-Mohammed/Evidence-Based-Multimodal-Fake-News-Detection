@@ -1,0 +1,112 @@
+{
+  "image_manipulation": {
+    "dataset": "casia",
+    "n": 4,
+    "samples": [
+      {
+        "source_sha256": "752fd0993d356a7dbcec67ec5db7f90e7cfef956a757f300d24d5d277bd7d3e2",
+        "label": 0,
+        "original": 0.0032,
+        "reencoded": 0.0184
+      },
+      {
+        "source_sha256": "91d84db6cda5f6c99b4a5254601831c6797ccee2c255db0f720debec34e081ef",
+        "label": 0,
+        "original": 0.0146,
+        "reencoded": 0.0173
+      },
+      {
+        "source_sha256": "04ee9a5473fb41de48c6de94d267ff76e71b9f337b2ee9f183618937a0fcda8f",
+        "label": 1,
+        "original": 0.3735,
+        "reencoded": 0.0118
+      },
+      {
+        "source_sha256": "8c495e24dc1e529db209ae39f72c0e84893311e172caef1ecb0987e50b6dfc46",
+        "label": 1,
+        "original": 0.7811,
+        "reencoded": 0.2549
+      }
+    ]
+  },
+  "video": {
+    "dataset": "uadfv",
+    "n": 4,
+    "samples": [
+      {
+        "source_sha256": "b25a03f5d98a316810820551ff671e9e5d7f568b77b6a620fe619e2fae194630",
+        "label": 0,
+        "original": 0.5109,
+        "reencoded": 0.5127
+      },
+      {
+        "source_sha256": "29bc62948edd47f52b8b6a839ca1ff5b083d9a394fea4e610ff384b2951a4bf6",
+        "label": 0,
+        "original": 0.5356,
+        "reencoded": 0.5338
+      },
+      {
+        "source_sha256": "a8852a5489557cac7ec173956f9c40d8c2fd719d76b96837deb36ed227b29508",
+        "label": 1,
+        "original": 0.5203,
+        "reencoded": 0.5216
+      },
+      {
+        "source_sha256": "ebf9cc660d98d31e2875c7bec94afec41b54ce1c60caab23977af5b080e32f41",
+        "label": 1,
+        "original": 0.5132,
+        "reencoded": 0.5127
+      }
+    ]
+  },
+  "audio": {
+    "dataset": "asvspoof",
+    "n": 4,
+    "samples": [
+      {
+        "source_sha256": "6cc2e1b4fef6c4569f7515b375e32f3f613e031ad374baeb75b14d14a52233a5",
+        "label": 0,
+        "original": 0.002,
+        "reencoded": 0.0022
+      },
+      {
+        "source_sha256": "fea3910b35cb6478a9403d290967bac2704d63ac28515149da3050c354bfef67",
+        "label": 0,
+        "original": 0.3808,
+        "reencoded": 0.1639
+      },
+      {
+        "source_sha256": "dca19033bbcc6ebf52e071bac8e9778ceae7e4ff0f390eafd03dcdb15d694d7e",
+        "label": 1,
+        "original": 0.9643,
+        "reencoded": 0.9193
+      },
+      {
+        "source_sha256": "bbc90f4eead071a721a0250ebd3f0a2c9da92317beab9968807631892cced287",
+        "label": 1,
+        "original": 0.9882,
+        "reencoded": 0.974
+      }
+    ]
+  },
+  "external_examples": [
+    {
+      "mode": "image",
+      "source": "https://raw.githubusercontent.com/black-forest-labs/flux/main/assets/schnell_grid.jpg",
+      "sha256": "5bff488da88933a529825e4fd72e10c3824e22508dc1d6f36b49850fa517ac44",
+      "model_score": 0.5783
+    },
+    {
+      "mode": "audio",
+      "source": "https://swivid.github.io/F5-TTS/audios/zero_shot/seedtts_ref_en_1_gen_en.wav",
+      "sha256": "285a566d69f5785268a121b3a2384db819082743e282956a487fec57077bba01",
+      "model_score": 0.2281
+    },
+    {
+      "mode": "video",
+      "source": "https://cdn.openai.com/tmp/s/scaling_2.mp4",
+      "sha256": "81852ec4ce827a16345c364d20ad35efdf520b6a91a216ae9022b167badd9a90",
+      "model_score": 0.5338
+    }
+  ]
+}

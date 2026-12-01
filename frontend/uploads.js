@@ -18,7 +18,11 @@ function transfer(url, body, headers, signal, onProgress) {
       let data;
       try { data = JSON.parse(xhr.responseText); } catch {}
       if (xhr.status >= 200 && xhr.status < 300 && data) resolve(data);
-      else reject(new Error(data?.detail || data?.message || 'Upload failed (' + xhr.status + ').'));
+      else {
+        const guidance = {413:'This upload exceeds the request size limit. Choose a smaller file.',
+          504:'Analysis timed out. Your selected file is ready to retry.'};
+        reject(new Error(data?.detail || data?.message || guidance[xhr.status] || 'Upload failed (' + xhr.status + ').'));
+      }
     };
     xhr.send(body);
   });

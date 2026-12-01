@@ -346,11 +346,11 @@ def test_news_rating_requires_agreeing_published_claim_reviews(client,monkeypatc
     def classify():
         return client.post('/api/v2/analyze',data={'mode':'news','text':'A specific claim.',
             'live_evidence':'true','save':'false'}).json()['findings']['classification']
-    assert classify() == 'Inconclusive'
+    assert classify() == 'Insufficient evidence'
     ratings.append({'verified_rating':'Fake'})
     assert classify() == 'Fake'
     ratings.append({'verified_rating':'Genuine'})
-    assert classify() == 'Inconclusive'
+    assert classify() == 'Insufficient evidence'
 
 
 def test_report_search_mode_and_paging(client):
@@ -381,3 +381,24 @@ def test_reference_originality_and_short_text_abstention(client):
     assert data['findings']['originality_pct'] == 0
     assert data['findings']['model_probability'] is None
     assert data['findings']['classification'] == 'Inconclusive'
+
+def test_invalid_docx_returns_readable_error(client):
+    import io
+    import zipfile
+    payload = io.BytesIO()
+    with zipfile.ZipFile(payload, 'w') as archive:
+        archive.writestr('other.xml', '<doc/>')
+    response = client.post('/api/v2/analyze', data={'mode':'text','save':'false'},
+                           files={'file':('broken.docx',payload.getvalue())})
+    assert response.status_code == 400
+    assert 'Cannot read this document' in response.json()['detail']
+
+
+def test_history_failure_preserves_analysis(client, monkeypatch):
+    import sqlite3
+    def offline():
+        raise sqlite3.OperationalError('unavailable')
+    monkeypatch.setattr(w, 'connection', offline)
+    report = client.post('/api/v2/analyze', data={'mode':'text','text':'short text'}).json()
+    assert report['saved'] is False and report['save_warning']
+    assert report['request_id'] and 'text_inference' in report['stage_ms']
