@@ -107,9 +107,12 @@ function evidenceDetails(report) {
   const comparison = report.reference_comparison;
   const cards = rows.map(item => {
     const url = safeLink(item.url);
+    const asset = item.match_method === 'sha256' ? safeLink(item.asset_url) : '';
+    const assetLink = asset ? '<p><a href="' + asset +
+      '" target="_blank" rel="noopener noreferrer">Open the matching media file</a></p>' : '';
     return '<article class="evidence-card">' + (url ? '<a href="' + url +
       '" target="_blank" rel="noopener noreferrer">' + esc(item.title) + '</a>' : '<strong>' + esc(item.title) + '</strong>') +
-      (item.verified_rating ? '<strong>Published rating · ' + esc(item.verified_rating) + '</strong>' : '') + '<p>' + esc(item.source) + (item.published ? ' · ' + esc(item.published) : '') + '</p><p>' + esc(item.passage) + '</p>' +
+      (item.verified_rating ? '<strong>Published rating · ' + esc(item.verified_rating) + '</strong>' : '') + '<p>' + esc(item.source) + (item.published ? ' · ' + esc(item.published) : '') + '</p><p>' + esc(item.passage) + '</p>' + assetLink +
       (item.comparison ? '<details><summary>' + esc(item.stance) + '</summary><blockquote>' + esc(item.comparison.claim) + '</blockquote><p>' + esc(item.comparison.passage) + '</p></details>' : '') + '</article>';
   }).join('');
   return section('Evidence & sources',
