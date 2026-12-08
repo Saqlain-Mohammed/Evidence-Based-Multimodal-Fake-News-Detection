@@ -213,6 +213,22 @@ function renderInputs() {
   const fileInput = host.querySelector('input[type=file]');
   if (fileInput) {
     const dropzone = fileInput.closest('label');
+    const updateSelection = files => {
+      state.files = files;
+      state.error = '';
+      renderInputs();
+      updateAnalyze(state);
+      host.querySelector('input[type=file]').focus();
+    };
+    if (state.files.length > 1) {
+      const clear = document.createElement('button');
+      clear.type = 'button';
+      clear.className = 'button secondary';
+      clear.textContent = 'Clear all files';
+      clear.onclick = () => updateSelection([]);
+      dropzone.after(clear);
+    }
+    let previewAnchor = dropzone;
     for (const file of state.files) {
       const item = document.createElement('figure');
       item.className = 'file-preview';
@@ -223,12 +239,7 @@ function renderInputs() {
       remove.type = 'button';
       remove.textContent = 'Remove';
       remove.setAttribute('aria-label','Remove ' + file.name);
-      remove.onclick = () => {
-        state.files = state.files.filter(selected => selected !== file);
-        state.error = '';
-        renderInputs();
-        updateAnalyze(state);
-      };
+      remove.onclick = () => updateSelection(state.files.filter(selected => selected !== file));
       item.append(caption,remove);
       const type = file.type.split('/')[0];
       if (['video','audio','image'].includes(type)) {
@@ -244,7 +255,8 @@ function renderInputs() {
         item.append(excerpt);
         file.slice(0,500).text().then(value => { excerpt.textContent = value; });
       }
-      dropzone.after(item);
+      previewAnchor.after(item);
+      previewAnchor = item;
     }
     fileInput.addEventListener('change', () => pickFiles(fileInput.files,state,info));
     dropzone.addEventListener('dragover', event => { event.preventDefault(); dropzone.classList.add('drag'); });
