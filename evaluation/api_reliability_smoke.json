@@ -1,0 +1,74 @@
+[
+  {
+    "mode": "text",
+    "seconds": 2.79,
+    "signals": [
+      "ai_text"
+    ],
+    "verdict": "Inconclusive",
+    "provenance": null
+  },
+  {
+    "mode": "image",
+    "seconds": 12.83,
+    "signals": [
+      "image_ai",
+      "image_manipulation"
+    ],
+    "verdict": "Inconclusive",
+    "provenance": "no_embedded_manifest"
+  },
+  {
+    "mode": "video",
+    "seconds": 1.0,
+    "signals": [
+      "video",
+      "video_edits"
+    ],
+    "verdict": "Inconclusive",
+    "provenance": "format_unchecked"
+  },
+  {
+    "mode": "audio",
+    "seconds": 14.21,
+    "signals": [
+      "audio",
+      "audio_edits",
+      "voice_conversion"
+    ],
+    "verdict": "Inconclusive",
+    "provenance": "no_embedded_manifest"
+  },
+  {
+    "mode": "news",
+    "query": "Trump Offers No Evidence to Support His Claims of \u2018Fake\u2019 GDP Figures",
+    "verdict": "Insufficient evidence",
+    "seconds": 19.43,
+    "provider_status": [
+      {
+        "claim_index": 0,
+        "provider": "Google News",
+        "status": "ok",
+        "count": 6
+      },
+      {
+        "claim_index": 0,
+        "provider": "FactCheck.org",
+        "status": "ok",
+        "count": 5
+      },
+      {
+        "claim_index": 0,
+        "provider": "Wikipedia",
+        "status": "ok",
+        "count": 3
+      }
+    ],
+    "retrieved_pages": [
+      "https://www.factcheck.org/2026/12/trump-offers-no-evidence-to-support-his-claims-of-fake-gdp-figures/"
+    ],
+    "quoted_sources": [
+      "https://www.factcheck.org/2026/12/trump-offers-no-evidence-to-support-his-claims-of-fake-gdp-figures/"
+    ]
+  }
+]

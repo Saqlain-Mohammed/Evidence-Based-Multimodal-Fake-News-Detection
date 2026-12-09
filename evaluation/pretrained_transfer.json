@@ -1,0 +1,67 @@
+{
+  "image": {
+    "model": "Organika/sdxl-detector",
+    "revision": "b37fede8562cb72b89ec201c0987f96ba21b518a",
+    "seconds": 136.24255679999987,
+    "metrics": {
+      "n": 128,
+      "confusion": [
+        [
+          42,
+          22
+        ],
+        [
+          30,
+          34
+        ]
+      ],
+      "accuracy": 0.59375,
+      "precision": 0.6071428571428571,
+      "recall": 0.53125,
+      "specificity": 0.65625,
+      "false_positive_rate": 0.34375,
+      "false_negative_rate": 0.46875,
+      "f1": 0.5666666666666667,
+      "roc_auc": 0.60400390625,
+      "average_precision": 0.5854523859303155,
+      "brier": 0.3780385894225493,
+      "ece_10": 0.3843424264663736,
+      "coverage_at_10_90": 0.875,
+      "human_flag_rate_at_90": 0.3125,
+      "ai_recall_at_90": 0.453125
+    }
+  },
+  "text": {
+    "model": "openai-community/roberta-base-openai-detector",
+    "revision": "6cba99c003b711c7fe94f8a3aa2be35a792cb6fa",
+    "seconds": 239.72766940000292,
+    "metrics": {
+      "n": 192,
+      "confusion": [
+        [
+          92,
+          4
+        ],
+        [
+          69,
+          27
+        ]
+      ],
+      "accuracy": 0.6197916666666666,
+      "precision": 0.8709677419354839,
+      "recall": 0.28125,
+      "specificity": 0.9583333333333334,
+      "false_positive_rate": 0.041666666666666664,
+      "false_negative_rate": 0.71875,
+      "f1": 0.4251968503937008,
+      "roc_auc": 0.6906467013888888,
+      "average_precision": 0.7452075634283305,
+      "brier": 0.3567073128004023,
+      "ece_10": 0.36169394835557495,
+      "coverage_at_10_90": 0.9479166666666666,
+      "human_flag_rate_at_90": 0.020833333333333332,
+      "ai_recall_at_90": 0.2708333333333333
+    },
+    "test_ids_digest": "6afd5b1cddf0d1d827a6f776fd187b3575d6380eef256874abdc6c67e9c950a2"
+  }
+}

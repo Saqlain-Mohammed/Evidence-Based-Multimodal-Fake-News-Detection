@@ -23,6 +23,8 @@ def context_for(report):
             facts.append(("Transcript", signal["transcript"].get("text", "")[:1500]))
     for item in report.get("evidence", {}).get("items", [])[:6]:
         facts.append(("Evidence: " + item["title"], item.get("passage", "") + " " + item.get("url", "")))
+    for claim in report.get("evidence", {}).get("claims", []):
+        facts.append(("Claim assessment",claim["claim"]+" — "+claim["verdict"]))
     overlap = report.get("plagiarism") or {}
     if overlap.get("overlap_pct") is not None:
         facts.append(("Reference overlap", f"{overlap['overlap_pct']}% matched. " + overlap["note"]))

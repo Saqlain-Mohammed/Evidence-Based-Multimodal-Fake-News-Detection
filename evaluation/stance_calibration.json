@@ -1,0 +1,55 @@
+{
+  "training": 240,
+  "raw": {
+    "n": 289,
+    "accuracy": 0.5640138408304498,
+    "log_loss": 1.753296971321106,
+    "directional_coverage": 0.28719723183391005,
+    "directional_count": 83,
+    "directional_precision": 0.8433734939759037,
+    "confusion": [
+      [
+        52,
+        75,
+        11
+      ],
+      [
+        6,
+        66,
+        8
+      ],
+      [
+        3,
+        23,
+        45
+      ]
+    ]
+  },
+  "calibrated": {
+    "n": 289,
+    "accuracy": 0.6505190311418685,
+    "log_loss": 0.7586122155189514,
+    "directional_coverage": 0.23875432525951557,
+    "directional_count": 69,
+    "directional_precision": 0.8405797101449275,
+    "confusion": [
+      [
+        86,
+        33,
+        19
+      ],
+      [
+        22,
+        48,
+        10
+      ],
+      [
+        8,
+        9,
+        54
+      ]
+    ]
+  },
+  "passes_gate": false,
+  "scope": "Gold scientific evidence plus genuine MNLI neutral pairs, document-disjoint across SciFact splits. Domain and label are correlated for neutral examples."
+}

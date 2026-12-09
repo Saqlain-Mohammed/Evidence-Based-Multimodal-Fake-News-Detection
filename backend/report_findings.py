@@ -31,10 +31,22 @@ def findings(report, text):
             reason = {'image':'The visual score measures patterns learned from small CIFAKE images. A score alone cannot establish how this image was made.',
                       'audio':'The voice score compares a sampled window with speech from the ASVspoof benchmark. The origin of this recording remains unverified.',
                       'video':'The video model checks sampled frames for face-manipulation signals. Its limited validation leaves the origin of this clip uncertain.'}[kind]
-    reviews = [row['verified_rating'] for row in report['evidence']['items'] if row.get('verified_rating')]
-    if news and reviews and len(set(reviews)) == 1:
-        label = reviews[0]
-        reason = 'A published fact-check rates the same quoted claim. This finding applies to that claim.'
+    if news:
+        evidence = report['evidence']
+        claims = evidence.get('claims', [])
+        if claims:
+            verdicts = {c['verdict'] for c in claims}
+            if 'Conflicting evidence' in verdicts:
+                label, reason = 'Conflicting evidence', 'Published reviews disagree about the same claim.'
+            elif len(verdicts) == 1 and not evidence.get('coverage_limited'):
+                label = verdicts.pop()
+                reason = {'Genuine':'A published review supports each examined claim.',
+                          'Fake':'A published review contradicts each examined claim.',
+                          'Unverifiable':'The submitted wording asks a question or expresses an opinion or prediction.',
+                          'Insufficient evidence':reason}.get(label, 'A matching publisher review assigns this qualified rating.')
+            else:
+                label = 'Insufficient evidence'
+                reason = 'The claim-level findings do not establish a single verdict for the whole submission.'
     comparisons = [row['comparison'] for row in report['evidence']['items'] if row.get('comparison')]
     if report.get('reference_comparison'):
         comparisons.append(report['reference_comparison'])
@@ -48,6 +60,10 @@ def findings(report, text):
             if count > 1:
                 indicators.append(f'Repeated {count} times: “{" ".join(phrase)}”')
     for row in signals.values():
+        if row.get('reencoding_check',{}).get('crossed_model_midpoint'):
+            indicators.append('The image score moved across the model midpoint after JPEG re-encoding.')
+        if row.get('window_score_range') and row['window_score_range'][0] < .5 <= row['window_score_range'][1]:
+            indicators.append('Sampled speech windows fall on different sides of the model midpoint.')
         if row.get('candidate_intervals'):
             indicators.append(f"{len(row['candidate_intervals'])} candidate audio edit intervals")
         if row.get('candidate_seconds'):

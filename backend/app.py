@@ -29,7 +29,7 @@ async def lifespan(app):
 
 
 app=FastAPI(lifespan=lifespan,title='ClaimVen content verification',version='3.0.0',
-    description='Independent models trained from scratch. Research signals, not proof of authenticity. Local single-user server; do not expose publicly without authentication.')
+    description='Claim-level evidence retrieval, source comparison and modality-specific authenticity analysis. Experimental model scores include their scope and limitations.')
 app.add_middleware(CORSMiddleware,
     allow_origin_regex=r'^(https?://(localhost|127\.0\.0\.1)(:\d+)?|chrome-extension://[a-p]+|moz-extension://[a-zA-Z0-9-]+)$',
     allow_methods=['GET','POST','DELETE'],allow_headers=['Content-Type','Authorization'])

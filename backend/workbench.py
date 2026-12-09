@@ -4,7 +4,6 @@ import cloud_accounts
 import asyncio
 import base64
 import threading
-from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from functools import lru_cache
 import hashlib
@@ -33,6 +32,7 @@ from PIL import Image, UnidentifiedImageError
 from pydantic import BaseModel, Field
 import requests
 import urllib3
+import claim_evidence
 from report_assistant import context_for, follow_up
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -168,7 +168,8 @@ def text_signal(task, text):
     contributions = words.data * pipeline['classifier'].coef_[0, words.col]
     names = vectorizer.get_feature_names_out()
     terms = [str(names[words.col[i]]) for i in np.argsort(-contributions)[:4] if contributions[i] > 0]
-    return signal(task, p, note, influential_terms=terms, **({'passages': passages} if task == 'ai_text' else {}))
+    return signal(task, p, note, influential_terms=terms, verdict='Experimental score',
+                  score_scope='historical dataset patterns', **({'passages': passages} if task == 'ai_text' else {}))
 
 def image_tensor(raw, size):
     import torch
@@ -193,11 +194,24 @@ def _image_signal(task, raw):
         return signal(task,p,'Experimental CASIA compression and residual score. Historical file processing can influence this result.',verdict='Experimental score',**mask_overlay(task,raw))
     model, blob = loaded
     x = image_tensor(raw,blob.get('size',32))
+    robustness = {}
     with torch.inference_mode():
         logits = model(x)
         if task == 'image_ai':
             logits = (logits + model(x.flip(-1))) / 2
         p = (logits/blob.get('temperature',1.)).sigmoid().item()
+        if task == 'image_ai':
+            with Image.open(io.BytesIO(raw)) as image:
+                reduced = image.convert('RGB')
+                reduced.thumbnail((1024,1024))
+                jpeg = io.BytesIO()
+                reduced.save(jpeg,format='JPEG',quality=80)
+            test_view = image_tensor(jpeg.getvalue(),blob.get('size',32))
+            test_logit = (model(test_view) + model(test_view.flip(-1)))/2
+            rescored = float((test_logit/blob.get('temperature',1.)).sigmoid().item())
+            robustness = {'reencoding_check':{'operation':'1024 px maximum edge and JPEG quality 80',
+                          'original_score':round(p,4),'transformed_score':round(rescored,4),
+                          'crossed_model_midpoint':(p >= .5) != (rescored >= .5)}}
     # Grad-CAM of the positive-class logit, never labelled a tamper mask.
     capture={}
     def hook(module, inputs, output):
@@ -220,7 +234,7 @@ def _image_signal(task, raw):
         handle.remove(); model.zero_grad()
     localization = mask_overlay(task, raw)
     return signal(task,p,'Attention for the original view is shown below. It is not a localized proof of manipulation. CIFAKE AI detection is limited to its historical 32×32 benchmark.' if task=='image_ai' else 'Binary manipulation risk; attention is not a forensic tamper mask.',
-        heatmap=encoded, heatmap_label='Positive-class Grad-CAM attention',**({'verdict':'Experimental score'} if task=='image_manipulation' else {}),**localization)
+        heatmap=encoded, heatmap_label='Positive-class Grad-CAM attention',verdict='Experimental score',**localization,**robustness)
 
 def mask_overlay(task, raw):
     localization = {}
@@ -297,7 +311,8 @@ def video_signal(path):
             batch = frames.unsqueeze(0)
             logits = (model(batch) + model(batch.flip(-1))) / 2
             p = (logits/blob.get('temperature',1)).sigmoid().item()
-    return signal('video',p,'Experimental video model. The two-view UADFV detector classified 6 of 10 held-out clips correctly. Sampled times describe coverage, not proven tampering timestamps.',sampled_seconds=times,visual_changes=temporal_changes(frames,times),verdict='Experimental score')
+    return signal('video',p,'Experimental video model. The two-view UADFV detector classified 6 of 10 held-out clips correctly. Sampled times describe coverage, not proven tampering timestamps.',sampled_seconds=times,visual_changes=temporal_changes(frames,times),verdict='Experimental score', scope='facial deepfake benchmark',
+                  fully_generated_video='Unverified', audio_visual_sync='Not evaluated')
 
 def decode_video(path, count=16, size=64):
     import cv2, torch
@@ -345,7 +360,7 @@ def audio_signals(path):
     from training.audio_features import spectral_features
     total = sf.info(str(path)).duration
     end_start = max(0, total - 6)
-    starts = sorted({0, end_start / 2, end_start}) if total >= 12 else [0]
+    starts = sorted({0, end_start / 2, end_start}) if total > 6 else [0]
     windows = []
     first = None
     for start in starts:
@@ -388,7 +403,12 @@ def audio_signals(path):
     peaks = np.array([np.max(np.abs(chunk)) for chunk in np.array_split(samples, min(len(samples), 96))])
     waveform = np.round(peaks / max(.001, float(peaks.max())), 3).tolist()
     scope_note=' Development model: only an internal speaker split of the original training partition has been evaluated; official unseen-attack evaluation is pending.' if scope=='internal-training-partition-only' else ''
-    return signal('audio',p,'Speech spoofing score for the first usable sampled window. Binary training cannot identify a speaker, distinguish cloning from synthesis, or prove a splice.'+scope_note,analyzed_seconds=duration,start_seconds=start,windows=windows,evaluation_scope=scope,
+    from speech_probe import inspect_window
+    return signal('audio',p,'Speech spoofing score for the first usable sampled window. Binary training cannot identify a speaker, distinguish cloning from synthesis, or prove a splice.'+scope_note,analyzed_seconds=duration,start_seconds=start,windows=windows,
+        verdict='Experimental score', independent_speech_score=inspect_window(path,start),
+        recording_seconds=total, score_scope='first usable sampled window',
+        window_score_range=[min(w['probability'] for w in windows if w['probability'] is not None),
+                            max(w['probability'] for w in windows if w['probability'] is not None)],evaluation_scope=scope,
         transcript=transcript(path),waveform=waveform), conversion_result
 
 def public_destination(url):
@@ -407,9 +427,17 @@ def safe_url(url):
     return url
 
 
-def public_get(url, limit=2*1024*1024, *, dropbox=False, include_type=False, timeout=(4, 7)):
+class PublicHTTPError(ValueError):
+    def __init__(self, status):
+        self.status = status
+        super().__init__(f"The public source returned HTTP {status}.")
+
+
+def public_get(url, limit=2*1024*1024, *, dropbox=False, include_type=False, timeout=(4, 7), guard=None, max_redirects=3):
     deadline = time.monotonic() + 35
-    for _ in range(4):
+    for _ in range(max_redirects + 1):
+        if guard is not None:
+            guard(url)
         parsed, port, addresses = public_destination(url)
         host = parsed.hostname
         if dropbox and (parsed.scheme != 'https' or port != 443 or not any(
@@ -431,7 +459,7 @@ def public_get(url, limit=2*1024*1024, *, dropbox=False, include_type=False, tim
             try:
                 response = pool.urlopen('GET', request_path, timeout=connection_timeout, preload_content=False,
                                         redirect=False, retries=False,
-                                        headers={'Host': parsed.netloc, 'User-Agent': 'VeritasResearch/3.0'})
+                                        headers={'Host': parsed.netloc, 'User-Agent': claim_evidence.USER_AGENT})
                 break
             except (urllib3.exceptions.HTTPError, OSError):
                 pool.close()
@@ -442,7 +470,7 @@ def public_get(url, limit=2*1024*1024, *, dropbox=False, include_type=False, tim
                 url = urljoin(url, response.headers['Location'])
                 continue
             if not 200 <= response.status < 300:
-                raise ValueError('The public source refused the download.')
+                raise PublicHTTPError(response.status)
             content_type = response.headers.get('Content-Type', '').split(';', 1)[0].strip().lower()
             if include_type and content_type in {'text/html', 'application/xhtml+xml'}:
                 limit = min(limit, 2 * 1024 * 1024)
@@ -482,33 +510,9 @@ def remote_submission(url):
         return '', final, data, 'download' + mime_extension
     return article_text(data[:2 * 1024 * 1024]), final, None, ''
 
-@lru_cache(maxsize=1)
-def load_stance_model(modified):
-    import joblib
-    return joblib.load(ROOT / 'models/public/evidence_stance/model.joblib')
-
-
 def compare_claim(text, passages):
-    """Compare the opening claim with one relevant sentence and return both."""
-    from sklearn.feature_extraction.text import TfidfVectorizer
-    from training.stance_features import LABELS, encode
-    claim = re.split(r'(?<=[.!?])\s+|\n+', text.strip(), maxsplit=1)[0][:1000]
-    sentences = [s.strip()[:1000] for s in passages if s.strip()][:160]
-    path = ROOT / 'models/public/evidence_stance/model.joblib'
-    if not sentences or not claim or not path.exists():
-        return None
-    try:
-        vectors = TfidfVectorizer(stop_words='english').fit_transform([claim, *sentences])
-    except ValueError:
-        return None
-    similarity = (vectors[1:] @ vectors[0].T).toarray().ravel()
-    index = int(similarity.argmax())
-    result = {'claim': claim, 'passage': sentences[index], 'assessment': 'Insufficient overlap'}
-    if similarity[index] >= 0.12:
-        model = load_stance_model(path.stat().st_mtime_ns)
-        scores = model.predict_proba(encode([(sentences[index], claim)]))[0]
-        result['assessment'] = LABELS[int(model.classes_[scores.argmax()])] if scores.max() >= .65 else 'Inconclusive'
-    return result
+    selected = claim_evidence.claims(text)
+    return claim_evidence.comparison(selected[0], passages) if selected else None
 
 
 def google_headlines(query):
@@ -520,52 +524,25 @@ def google_headlines(query):
 
 def published_fact_checks(query):
     from bs4 import BeautifulSoup
-    from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
-    terms=[word for word in re.findall(r"[a-zA-Z]{4,}",query.lower()) if word not in ENGLISH_STOP_WORDS]
-    if not terms:return []
-    url='https://www.factcheck.org/wp-json/wp/v2/posts?per_page=3&_fields=title,excerpt,link,date&search='+quote(max(terms[:8],key=len))
-    raw,_=public_get(url, timeout=(2, 3))
-    rows=[]
-    for post in json.loads(raw):
-        title=BeautifulSoup(post['title']['rendered'],'html.parser').get_text(' ',strip=True)
-        excerpt=BeautifulSoup(post['excerpt']['rendered'],'html.parser').get_text(' ',strip=True)
-        rows.append({'title':title,'passage':excerpt[:1200],'url':post['link'],'source':'FactCheck.org',
-                     'published':post['date'],'kind':'Published fact-check excerpt'})
-    return rows
+    # Use the public search feed. Its robots policy excludes the WordPress REST API.
+    url = 'https://www.factcheck.org/feed/'
+    raw, _, _ = claim_evidence.crawl(url, public_get)
+    items = ET.fromstring(raw).findall('./channel/item')[:20]
+    terms = set(claim_evidence.keywords(query).lower().split())
+    items = sorted(items, key=lambda item:len(terms & set(re.findall(r"\w+",item.findtext('title','').lower()))), reverse=True)
+    return [dict(title=item.findtext('title', ''), url=item.findtext('link', ''),
+                 passage=BeautifulSoup(item.findtext('description', ''), 'html.parser').get_text(' ', strip=True)[:500],
+                 source='FactCheck.org', published=item.findtext('pubDate', ''), kind='Published fact-check excerpt')
+            for item in items[:5] if terms & set(re.findall(r"\w+",item.findtext('title','').lower()))]
 
 
-def publisher_ratings(text, rows):
-    """Read machine-readable ClaimReview from relevant publisher articles."""
-    from bs4 import BeautifulSoup
-    claim = re.split(r'(?<=[.!?])\s+|\n+', text.strip(), maxsplit=1)[0]
-    normalize = lambda phrase: ' '.join(phrase.casefold().split()).rstrip('.')
-    for row in [r for r in rows if r.get('source') == 'FactCheck.org'][:2]:
-        link = row.get('url','')
-        if urlparse(link).hostname not in ('www.factcheck.org','factcheck.org'):
-            continue
-        try:
-            raw,_ = public_get(link, timeout=(2,3))
-            parsed = BeautifulSoup(raw, 'html.parser')
-            for script in parsed.find_all('script',type='application/ld+json'):
-                try:
-                    data = json.loads(script.get_text())
-                except ValueError:
-                    continue
-                nodes = data if isinstance(data,list) else [data]
-                for node in nodes:
-                    if isinstance(node,dict) and isinstance(node.get('@graph'),list):
-                        nodes.extend(node['@graph'])
-                    if not isinstance(node,dict) or node.get('@type') != 'ClaimReview':
-                        continue
-                    rating = node.get('reviewRating') or {}
-                    if not isinstance(rating,dict):
-                        continue
-                    value = str(rating.get('alternateName','')).strip().lower()
-                    quoted = str(node.get('claimReviewed',''))
-                    if value in ('true','false') and normalize(quoted) == normalize(claim):
-                        row.update(verified_rating='Genuine' if value == 'true' else 'Fake', passage=quoted)
-        except (ValueError,requests.RequestException,OSError):
-            continue
+def encyclopedia_search(query):
+    params = {'q':query, 'limit':3}
+    from urllib.parse import urlencode
+    raw,_ = public_get('https://en.wikipedia.org/w/rest.php/v1/search/page?' + urlencode(params), timeout=(2,3))
+    return [dict(title=item['title'], url='https://en.wikipedia.org/wiki/' + quote(item['title'].replace(' ','_')),
+                 source='Wikipedia', published='', kind='Encyclopedia article')
+            for item in json.loads(raw).get('pages',[])]
 
 
 def fact_check_ratings(text):
@@ -586,52 +563,32 @@ def fact_check_ratings(text):
             continue
         for review in item.get('claimReview', []):
             rating = review.get('textualRating', '').strip().lower()
-            if rating in ('true','false') and review.get('url','').startswith('https://'):
-                rows.append({'title':review.get('title') or claim, 'passage':item['text'],
-                             'verified_rating':'Genuine' if rating == 'true' else 'Fake',
+            if rating in claim_evidence.RATINGS and review.get('url','').startswith('https://'):
+                rows.append({'title':review.get('title') or claim, 'passage':item['text'], 'reviewed_claim':item['text'],
+                             'verified_rating':claim_evidence.RATINGS[rating],
                              'source':review.get('publisher',{}).get('name','Fact checker'),
                              'url':review['url'],'kind':'Published claim rating','published':review.get('reviewDate','')})
     return rows
 
 
 def evidence(text):
-    from sklearn.feature_extraction.text import TfidfVectorizer
-    from sklearn.metrics.pairwise import cosine_similarity
-    query=' '.join(re.findall(r"[\w'-]+",text)[:18])
-    rows=[]
-    with ThreadPoolExecutor(max_workers=3) as pool:
-        searches=[pool.submit(provider,query) for provider in (google_headlines,published_fact_checks)]
-        if os.getenv('FACT_CHECK_TOOLS_KEY'):
-            searches.append(pool.submit(fact_check_ratings,text))
-        for search in searches:
-            try: rows.extend(search.result())
-            except (requests.RequestException,ValueError,KeyError,TypeError,ET.ParseError,OSError): continue
-    if rows:
-        documents=[r.get('passage') or r['title'].removesuffix(' - '+r['source']) for r in rows]
-        try:
-            vectors=TfidfVectorizer(stop_words='english').fit_transform([text[:3000],*documents])
-            relevance=cosine_similarity(vectors[:1],vectors[1:])[0]
-        except ValueError:
-            relevance=np.zeros(len(rows))
-        for row,passage,score in zip(rows,documents,relevance):
-            row['relevance']=round(float(score),3)
-            row['stance']='Unverified'
-            if score<.08:continue
-            comparison=compare_claim(text,re.split(r'(?<=[.!?])\s+',passage))
-            if comparison:
-                row['comparison']=comparison
-                row['stance']='Experimental comparison: '+comparison['assessment']
-        rows=sorted((row for row in rows if row['relevance']>=.08),key=lambda row:row['relevance'],reverse=True)
-    publisher_ratings(text, rows)
-    return {'status':'retrieved' if rows else 'insufficient','items':rows,'query':query,
-            'note':'Searches Google News headlines and FactCheck.org publication excerpts. Sentence relations are experimental. Read the linked source to establish what it reviewed.'}
+    import review_index
+    providers = [('Google News', google_headlines), ('FactCheck.org', published_fact_checks),
+                 ('Wikipedia', encyclopedia_search)]
+    if review_index.enabled():
+        providers.append(('Historical reviews', review_index.search))
+    if os.getenv('FACT_CHECK_TOOLS_KEY'):
+        providers.append(('ClaimReview', fact_check_ratings))
+    if os.getenv('BRAVE_SEARCH_API_KEY'):
+        providers.append(('Brave Search', claim_evidence.brave_search))
+    return claim_evidence.lookup(text, providers, public_get)
 
 
 def plagiarism(text, references):
     # Passage shingles allow an interpretable overlap score with a declared corpus.
     def tokens(t): return re.findall(r'\w+',t.lower())
     def shingles(ts): return {tuple(ts[i:i+5]) for i in range(max(0,len(ts)-4))}
-    ts=tokens(text); covered=set(); matches=[]
+    ts=tokens(text); covered=set(); matches=[]; semantic=[]
     for ref in references[:20]:
         reftext=ref.get('text','')[:100000]; grams=shingles(tokens(reftext))
         positions=[i for i in range(max(0,len(ts)-4)) if tuple(ts[i:i+5]) in grams]
@@ -639,8 +596,19 @@ def plagiarism(text, references):
             for i in positions: covered.update(range(i,i+5))
             matches.append({'title':ref.get('title','Reference'), 'url':ref.get('url',''),
                 'matching_shingles':len(positions),'excerpt':' '.join(ts[positions[0]:positions[0]+5])})
+        submitted = [s[:1200] for s in claim_evidence.sentences(text) if len(s.split()) >= 6][:24]
+        cited = [s[:1200] for s in claim_evidence.sentences(reftext) if len(s.split()) >= 6][:32]
+        if submitted and cited:
+            vectors = claim_evidence.encode_texts(submitted+cited)
+            if vectors is not None:
+                similarity = vectors[:len(submitted)] @ vectors[len(submitted):].T
+                i,j = np.unravel_index(np.argmax(similarity), similarity.shape)
+                if similarity[i,j] >= .75:
+                    semantic.append(dict(title=ref.get('title','Reference'), url=ref.get('url',''),
+                                         submitted=submitted[i], reference=cited[j], cosine=round(float(similarity[i,j]),4)))
     return {'status':'compared' if references else 'no_corpus','overlap_pct':round(100*len(covered)/max(1,len(ts)),1) if references else None,
-        'references_checked':len(references),'matches':matches,'note':'Five-word overlap against the supplied references only. Not an internet-wide plagiarism percentage or a judgment about attribution.'}
+        'references_checked':min(20,len(references)),'matches':matches,'semantic_matches':semantic,
+        'note':'Overlap counts exact five-word matches in the compared references. Semantic matches are passages to review for attribution.'}
 
 @lru_cache(maxsize=1)
 def source_directory():
@@ -742,8 +710,10 @@ def execute(mode,text,url,raw,filename,reference_text,live_evidence,save=True,dr
                 except Exception as exc:
                     raise HTTPException(503, f'Text inference failed. Retry with the same input. Request {request_id}.') from exc
         if live_evidence:
-            ev=evidence(text)
-            # Headlines are not a full-document plagiarism corpus.
+            with analysis_stage(request_id, 'evidence_retrieval', timings):
+                ev = evidence(text)
+            refs.extend(dict(title=r['title'], url=r['url'], text=r['passage']) for r in ev['items']
+                        if r.get('passage') and r.get('link_status') == 'retrieved' and r.get('comparison'))
         if mode in ('text','all'): overlap=plagiarism(text,refs)
         else: overlap=None
     else: overlap=None
@@ -792,14 +762,10 @@ def execute(mode,text,url,raw,filename,reference_text,live_evidence,save=True,dr
                         ev = evidence(spoken)
         else: raise ValueError('Unsupported file. Use TXT, DOCX, PDF, JPG, PNG, WEBP, M4A, WAV, FLAC, OGG, MP4, WEBM or MOV.')
     if not signals and overlap is None: raise ValueError('Add text, a supported file or a public article URL.')
-    active=[s for s in signals if s['status']=='analyzed']
-    risky=[s['name'] for s in active if s['probability']>=.65 and s['verdict']!='Experimental score']
-    # These are different targets; averaging authorship and truth probabilities is invalid.
-    verdict='Review recommended' if risky else 'Inconclusive' if active else 'Analysis unavailable'
     result={'id':uuid.uuid4().hex,'created_at':datetime.now(timezone.utc).isoformat(),'mode':mode,
-        'title':(text[:110] or filename or url),'verdict':verdict,'signals':signals,'evidence':ev,'plagiarism':overlap,
+        'title':(text[:110] or filename or url),'signals':signals,'evidence':ev,'plagiarism':overlap,
         'reference_comparison':compare_claim(text, re.split(r'(?<=[.!?])\s+|\n+',reference_text)) if reference_text and mode in ('news','all','text') else None,
-        'source':source_info(url),'summary':('Higher-risk signals: '+', '.join(risky)+'.' if risky else 'No conclusion about authenticity can be established from the available signals.'),
+        'source':source_info(url),
         'fusion':{'method':'explainable decision policy','probability':None,
             'note':'Scores measure different tasks and are kept separate. A title and image supplied together receive a separate learned Fakeddit score. Other detector outputs retain their individual meanings.'},
         'limitations':['Automated scores are research signals and can be wrong.','AI-generated content may be factual; human-written content may be false.',
@@ -807,6 +773,8 @@ def execute(mode,text,url,raw,filename,reference_text,live_evidence,save=True,dr
         'elapsed_seconds':round(time.monotonic()-started,2), 'input_kind': input_kind, 'saved': save}
     from report_findings import findings
     if raw and input_kind in ('image','video','audio'):
+        from content_credentials import inspect
+        result['provenance'] = inspect(raw,Path(filename).suffix.lower())
         match = media_reference(raw, input_kind)
         result['media_reference'] = match
         if match:
@@ -815,9 +783,8 @@ def execute(mode,text,url,raw,filename,reference_text,live_evidence,save=True,dr
     if input_kind == 'image':
         result['vision'] = vision
     result.update(request_id=request_id, stage_ms=dict(timings))
-    if mode != 'all':
-        result['summary'] = result['findings']['reason']
-        result['verdict'] = result['findings']['classification']
+    result['summary'] = result['findings']['reason']
+    result['verdict'] = result['findings']['classification']
     if save:
         try:
             with analysis_stage(request_id, 'history_save', timings):
@@ -861,11 +828,17 @@ def extract_document(raw,filename):
 @router.get('/models')
 def models():
     auxiliary = []
-    for key in ('evidence_stance', 'tamper_mask'):
+    for key in ('tamper_mask',):
         folder = ROOT / 'models/public' / key
         if (folder/'report.json').exists() and (folder/'model.joblib').exists():
             auxiliary.append({'id':key, 'report':json.loads((folder/'report.json').read_text(encoding='utf-8'))})
-    return {'models':registry(),'auxiliary':auxiliary,'device':'CPU','legacy_synthetic_models_used':False}
+    from evidence_models import MODELS
+    auxiliary.append({'id':'evidence_stance','report':{'dataset':'MultiNLI',
+                      'architecture':'BART Large MNLI', 'scope':'Experimental passage relations'}})
+    providers = {key:{'repository':repo,'revision':rev,'loading':'optional local checkpoint'}
+                 for key,(repo,rev) in MODELS.items()}
+    return {'models':registry(),'auxiliary':auxiliary,'evidence_models':providers,
+            'device':'CPU','legacy_synthetic_models_used':False}
 
 @router.get('/datasets')
 def datasets():

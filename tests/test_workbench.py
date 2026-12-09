@@ -46,7 +46,7 @@ def test_history_round_trip_does_not_invent_fusion(client,monkeypatch):
     r=client.post('/api/v2/analyze',data={'mode':'all','text':text,'live_evidence':'false'})
     assert r.status_code==200,r.text
     data=r.json();assert data['fusion']['probability'] is None
-    assert data['verdict']=='Review recommended'
+    assert data['verdict']=='Insufficient evidence'
     assert data['evidence']['items']==[]
     assert client.get('/api/v2/history').json()['items'][0]['id']==data['id']
     assert client.get('/api/v2/reports/'+data['id']).json()==data
@@ -181,6 +181,7 @@ def test_primary_evidence_survives_news_feed_failure(monkeypatch):
     def fail(query):raise OSError('Offline')
     monkeypatch.setattr(w,'published_fact_checks',primary)
     monkeypatch.setattr(w,'google_headlines',fail)
+    monkeypatch.setattr(w,'encyclopedia_search',fail)
     result=w.evidence('The city council approved the bridge repairs.')
     assert result['status']=='retrieved'
     assert result['items'][0]['comparison']['passage']==result['items'][0]['passage']
@@ -341,16 +342,16 @@ def test_vercel_guest_mode_does_not_save_reports(client, monkeypatch):
 
 def test_news_rating_requires_agreeing_published_claim_reviews(client,monkeypatch):
     monkeypatch.setattr(w, 'text_signal', lambda *args: w.signal('fake_news', .99, 'Pattern score'))
-    ratings = []
-    monkeypatch.setattr(w,'evidence',lambda _: {'status':'retrieved','items':ratings})
+    claims = []
+    monkeypatch.setattr(w,'evidence',lambda _: {'status':'retrieved','items':[], 'claims':claims})
     def classify():
         return client.post('/api/v2/analyze',data={'mode':'news','text':'A specific claim.',
             'live_evidence':'true','save':'false'}).json()['findings']['classification']
     assert classify() == 'Insufficient evidence'
-    ratings.append({'verified_rating':'Fake'})
+    claims.append({'claim':'A specific claim.', 'verdict':'Fake'})
     assert classify() == 'Fake'
-    ratings.append({'verified_rating':'Genuine'})
-    assert classify() == 'Insufficient evidence'
+    claims[0]['verdict'] = 'Conflicting evidence'
+    assert classify() == 'Conflicting evidence'
 
 
 def test_report_search_mode_and_paging(client):
