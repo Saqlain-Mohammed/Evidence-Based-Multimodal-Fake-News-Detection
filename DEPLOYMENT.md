@@ -79,6 +79,5 @@ fast. The first analysis of a modality can take longer.
    URL and allow the homepage and `/?recover=1` callback URLs. If Dropbox import
    is configured, add the custom hostname to the Dropbox Chooser allowlist.
 
-The linked project deploys new commits from GitHub's `main` branch to its
-production domains. A custom domain does not require a separate deployment.
+When Vercel Git integration is enabled, new commits on the configured production branch can trigger a deployment. With Git integration disconnected, deploy manually when the project is ready to resume. A custom domain can point to the existing production deployment.
 See [Vercel's domain setup guide](https://vercel.com/docs/domains/set-up-custom-domain).
