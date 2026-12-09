@@ -20,6 +20,9 @@ LABELS = ("entailment", "neutral", "contradiction")
 RATINGS = {"true":"Genuine", "false":"Fake", "mostly true":"Mostly true",
            "half true":"Partially true", "partly true":"Partially true", "mostly false":"Mostly false",
            "misleading":"Misleading", "out of context":"Out of context"}
+RELATIVE_TIME = re.compile(
+    r"\b(?:today|yesterday|tomorrow|currently|as of now|(?:this|last|next) (?:week|month|year|"
+    r"summer|winter|spring|fall|autumn)|\d+ (?:days?|weeks?|months?|years?) ago)\b", re.I)
 
 
 def sentences(text):
@@ -33,7 +36,7 @@ def claims(text):
     seen, selected = set(), []
     for sentence in sentences(text[:24000]):
         key = " ".join(sentence.casefold().split())
-        if key in seen or len(sentence.split()) < 3:
+        if key in seen or len(sentence.split()) < 2:
             continue
         seen.add(key)
         # Never attach a rating to a truncated proposition.
@@ -197,6 +200,23 @@ def summarize_sources(items, idx):
                 reviewed_urls=[r["url"] for r in scoped if r.get("verified_rating")])
 
 
+def published_rating(claim, original, page, raw_rating, reviewed_claim):
+    # Exact wording can refer to different events if the date is relative.
+    if RELATIVE_TIME.search(claim):
+        return None
+    def normalized(value):
+        return " ".join(str(value or "").casefold().split()).rstrip(".")
+    original_host = urlsplit(original["url"]).hostname.removeprefix("www.")
+    final_host = urlsplit(page["url"]).hostname.removeprefix("www.")
+    if raw_rating and original_host == final_host and normalized(claim) == normalized(reviewed_claim):
+        return raw_rating
+    if original.get("source") == "FactCheck.org" and final_host == "factcheck.org":
+        for reviewed, rating in page.get("reviews", []):
+            if normalized(reviewed) == normalized(claim) and normalized(rating) in RATINGS:
+                return RATINGS[normalized(rating)]
+    return None
+
+
 def lookup(text, providers, fetch):
     requested = claims(text)
     selected = requested[:3]
@@ -248,15 +268,9 @@ def lookup(text, providers, fetch):
                     compare = comparison(claim, page["passages"])
                     if compare and compare["assessment"] != "Insufficient overlap":
                         row.update(comparison=compare, passage=compare["passage"])
-                    if (raw_rating and normalize(claim) == normalize(row.get("reviewed_claim")) and
-                        urlsplit(key).hostname.removeprefix("www.") == urlsplit(page["url"]).hostname.removeprefix("www.")):
-                        row["verified_rating"] = raw_rating
-                    # A page found by general search cannot certify its own assertions.
-                    trusted = (row.get("source") == "FactCheck.org" and
-                               urlsplit(page["url"]).hostname in ("factcheck.org", "www.factcheck.org"))
-                    for reviewed, rating in page.get("reviews", []) if trusted else ():
-                        if normalize(reviewed) == normalize(claim) and normalize(rating) in RATINGS:
-                            row["verified_rating"] = RATINGS[normalize(rating)]
+                    rating = published_rating(claim,candidates[index],page,raw_rating,row.get("reviewed_claim"))
+                    if rating:
+                        row["verified_rating"] = rating
             elif row.get("passage"):
                 row["comparison"] = comparison(claim, [row["passage"]])
             if row.get("comparison"):
@@ -271,7 +285,9 @@ def lookup(text, providers, fetch):
         verdict = ("Unverifiable" if kind(claim) != "candidate factual claim" else
                    next(iter(ratings)) if len(ratings) == 1 else "Conflicting evidence" if ratings else "Insufficient evidence")
         reports.append(dict(claim=claim, kind=kind(claim), verdict=verdict, query=keywords(claim),
-                            sources=summarize_sources(items,idx)))
+                            sources=summarize_sources(items,idx),
+                            **({"verification_note":"Replace relative dates with a specific date or date range."}
+                               if RELATIVE_TIME.search(claim) else {})))
     return dict(status="retrieved" if items else "insufficient", items=items, claims=reports,
                 query=keywords(selected[0]) if selected else "", providers=statuses,
                 coverage_limited=len(requested)>len(selected) or len(text)>24000 or any(len(s)>1000 for s in sentences(text)),

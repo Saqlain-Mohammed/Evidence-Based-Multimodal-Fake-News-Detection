@@ -47,6 +47,8 @@ def findings(report, text):
             else:
                 label = 'Insufficient evidence'
                 reason = 'The claim-level findings do not establish a single verdict for the whole submission.'
+            if label == 'Insufficient evidence' and any(c.get('verification_note') for c in claims):
+                reason = 'Use a specific date or date range for claims with relative dates, then run the lookup again.'
     comparisons = [row['comparison'] for row in report['evidence']['items'] if row.get('comparison')]
     if report.get('reference_comparison'):
         comparisons.append(report['reference_comparison'])

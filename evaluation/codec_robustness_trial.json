@@ -1,0 +1,120 @@
+{
+  "image": {
+    "transform": "WebP quality 60 at maximum edge 512 px",
+    "original": {
+      "n": 128,
+      "confusion": [
+        [
+          34,
+          30
+        ],
+        [
+          29,
+          35
+        ]
+      ],
+      "accuracy": 0.5390625,
+      "precision": 0.5384615384615384,
+      "recall": 0.546875,
+      "specificity": 0.53125,
+      "false_positive_rate": 0.46875,
+      "false_negative_rate": 0.453125,
+      "f1": 0.5426356589147286,
+      "roc_auc": 0.569580078125,
+      "average_precision": 0.579851683704597,
+      "brier": 0.35176882093377837,
+      "ece_10": 0.32536620320752263,
+      "coverage_at_10_90": 0.515625,
+      "human_flag_rate_at_90": 0.21875,
+      "ai_recall_at_90": 0.296875
+    },
+    "reencoded": {
+      "n": 128,
+      "confusion": [
+        [
+          34,
+          30
+        ],
+        [
+          29,
+          35
+        ]
+      ],
+      "accuracy": 0.5390625,
+      "precision": 0.5384615384615384,
+      "recall": 0.546875,
+      "specificity": 0.53125,
+      "false_positive_rate": 0.46875,
+      "false_negative_rate": 0.453125,
+      "f1": 0.5426356589147286,
+      "roc_auc": 0.56689453125,
+      "average_precision": 0.5781474292154848,
+      "brier": 0.3531001545556524,
+      "ece_10": 0.31856956975752837,
+      "coverage_at_10_90": 0.5,
+      "human_flag_rate_at_90": 0.21875,
+      "ai_recall_at_90": 0.28125
+    },
+    "mean_absolute_score_shift": 0.007435888222971698,
+    "midpoint_changes": 0
+  },
+  "video": {
+    "transform": "H.264 CRF 30 at 320 px width and 15 fps",
+    "original": {
+      "n": 48,
+      "confusion": [
+        [
+          8,
+          16
+        ],
+        [
+          5,
+          19
+        ]
+      ],
+      "accuracy": 0.5625,
+      "precision": 0.5428571428571428,
+      "recall": 0.7916666666666666,
+      "specificity": 0.3333333333333333,
+      "false_positive_rate": 0.6666666666666666,
+      "false_negative_rate": 0.20833333333333334,
+      "f1": 0.6440677966101694,
+      "roc_auc": 0.595486111111111,
+      "average_precision": 0.5909047809627641,
+      "brier": 0.2453375281791185,
+      "ece_10": 0.02151892830928163,
+      "coverage_at_10_90": 0.0,
+      "human_flag_rate_at_90": 0.0,
+      "ai_recall_at_90": 0.0
+    },
+    "reencoded": {
+      "n": 48,
+      "confusion": [
+        [
+          9,
+          15
+        ],
+        [
+          5,
+          19
+        ]
+      ],
+      "accuracy": 0.5833333333333334,
+      "precision": 0.5588235294117647,
+      "recall": 0.7916666666666666,
+      "specificity": 0.375,
+      "false_positive_rate": 0.625,
+      "false_negative_rate": 0.20833333333333334,
+      "f1": 0.6551724137931034,
+      "roc_auc": 0.5868055555555556,
+      "average_precision": 0.5580816511377038,
+      "brier": 0.24676661998977234,
+      "ece_10": 0.043140083551406874,
+      "coverage_at_10_90": 0.0,
+      "human_flag_rate_at_90": 0.0,
+      "ai_recall_at_90": 0.0
+    },
+    "mean_absolute_score_shift": 0.007833648473024368,
+    "midpoint_changes": 3
+  }
+}

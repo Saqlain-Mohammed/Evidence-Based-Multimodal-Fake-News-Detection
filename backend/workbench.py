@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from functools import lru_cache
 import hashlib
 import logging
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 import io
 import ipaddress
 import json
@@ -67,12 +67,13 @@ def direct_upload_limit():
     return 4_000_000 if cloud_accounts.on_vercel() else MAX_BYTES
 
 
+@contextmanager
 def connection():
     DB.parent.mkdir(parents=True, exist_ok=True)
-    c = sqlite3.connect(DB)
-    c.execute('CREATE TABLE IF NOT EXISTS reports (id TEXT PRIMARY KEY, created TEXT, mode TEXT, title TEXT, result TEXT)')
-    c.execute("CREATE TABLE IF NOT EXISTS report_owners(id TEXT PRIMARY KEY, owner TEXT NOT NULL)")
-    return c
+    with closing(sqlite3.connect(DB)) as c, c:
+        c.execute('CREATE TABLE IF NOT EXISTS reports (id TEXT PRIMARY KEY, created TEXT, mode TEXT, title TEXT, result TEXT)')
+        c.execute("CREATE TABLE IF NOT EXISTS report_owners(id TEXT PRIMARY KEY, owner TEXT NOT NULL)")
+        yield c
 
 def uses_joblib(task):
     if task in {'audio','image_manipulation','video'}:
@@ -677,6 +678,7 @@ def execute(mode,text,url,raw,filename,reference_text,live_evidence,save=True,dr
     request_id = request_id or uuid.uuid4().hex
     timings = {}
     started=time.monotonic(); signals=[]; ev={'status':'not_requested','items':[]}; refs=[]
+    spoken = ''
     if dropbox_url:
         raw,_ = public_get(dropbox_url, MAX_BYTES, dropbox=True)
     input_kind = 'text'
@@ -709,14 +711,6 @@ def execute(mode,text,url,raw,filename,reference_text,live_evidence,save=True,dr
                     signals.append(text_signal('ai_text', text))
                 except Exception as exc:
                     raise HTTPException(503, f'Text inference failed. Retry with the same input. Request {request_id}.') from exc
-        if live_evidence:
-            with analysis_stage(request_id, 'evidence_retrieval', timings):
-                ev = evidence(text)
-            refs.extend(dict(title=r['title'], url=r['url'], text=r['passage']) for r in ev['items']
-                        if r.get('passage') and r.get('link_status') == 'retrieved' and r.get('comparison'))
-        if mode in ('text','all'): overlap=plagiarism(text,refs)
-        else: overlap=None
-    else: overlap=None
     if raw:
         suffix=Path(filename).suffix.lower()
         if suffix in IMAGE_TYPES:
@@ -746,21 +740,32 @@ def execute(mode,text,url,raw,filename,reference_text,live_evidence,save=True,dr
                     media_result, conversion_result = audio_signals(path)
                 else:
                     media_result, conversion_result = video_signal(path), None
-                if task == 'video' and mode == 'news':
+                if task == 'video' and mode in ('news','all'):
                     from transcription import transcript_video
                     media_result['transcript'] = transcript_video(path)
                 signals.append(media_result)
                 signals.append(edit_signal(path,'audio_edits' if task=='audio' else 'video_edits'))
                 if conversion_result is not None:
                     signals.append(conversion_result)
-                spoken = media_result.get('transcript', {}).get('text')
-                if spoken:
+                spoken = media_result.get('transcript', {}).get('text') or ''
+                if spoken and mode in ('news','all'):
                     news = text_signal('fake_news', spoken)
                     news['name'] = 'Transcript news credibility'
                     signals.append(news)
-                    if live_evidence and not text:
-                        ev = evidence(spoken)
         else: raise ValueError('Unsupported file. Use TXT, DOCX, PDF, JPG, PNG, WEBP, M4A, WAV, FLAC, OGG, MP4, WEBM or MOV.')
+    evidence_text = text if mode in ('news','text','all') else ''
+    if spoken and mode in ('news','all'):
+        evidence_text = '\n'.join(filter(None,(evidence_text,spoken)))
+    if live_evidence and evidence_text:
+        with analysis_stage(request_id, 'evidence_retrieval', timings):
+            ev = evidence(evidence_text)
+        if spoken and mode in ('news','all'):
+            # An ASR excerpt has limited coverage and can omit or mistranscribe claims.
+            ev['coverage_limited'] = True
+            ev['transcript_used'] = True
+        refs.extend(dict(title=r['title'],url=r['url'],text=r['passage']) for r in ev['items']
+                    if r.get('passage') and r.get('link_status') == 'retrieved' and r.get('comparison'))
+    overlap = plagiarism(text,refs) if text and mode in ('text','all') else None
     if not signals and overlap is None: raise ValueError('Add text, a supported file or a public article URL.')
     result={'id':uuid.uuid4().hex,'created_at':datetime.now(timezone.utc).isoformat(),'mode':mode,
         'title':(text[:110] or filename or url),'signals':signals,'evidence':ev,'plagiarism':overlap,

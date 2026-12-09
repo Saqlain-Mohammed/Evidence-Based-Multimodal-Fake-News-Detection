@@ -107,6 +107,29 @@ Media trials require the prepared CIFAKE, UADFV and official ASVspoof partitions
 
 Clients continue to submit multipart requests to `POST /api/v2/analyze`. Search requires `live_evidence=true`. The report adds claim-level verdicts, query coverage, provider statuses, source retrieval status, matched passages, optional semantic reference matches, speech-window information and embedded credential state. Raw text and uploads are excluded from stage logs. Existing saved reports remain readable.
 
+## Follow-up release checks
+
+- **Mixed authorship.** A learned boundary model landed within 20 words in 49.6% of 500 frozen SemEval Subtask C examples. The HC3 passage-transition baseline reached 30.4%. The candidate correctly identified the exact start of fully generated text only about 12% of the time. The sample has a single human-to-machine transition or fully generated content. It does not cover repeated edits or pure human submissions. The candidate remains an offline tool. [SemEval benchmark](https://aclanthology.org/2024.semeval-1.118/) · [Results](mixed_authorship_trial.json)
+- **Multilingual speech.** Evaluated both speech classifiers on 80 CVoiceFake clips across German, English, French, Italian and Mandarin Chinese. AASIST accuracy ranged from 25% to 75%, with 16 samples in each language. The per-language measurements do not justify new voice-cloning or language verdicts. [CVoiceFake](https://huggingface.co/datasets/SpeechAntiSpoofingBenchmarks/CVoiceFake_small) · [Results](multilingual_speech_trial.json)
+- **Video sync.** SyncNet recovered all seven injected relative offsets on one pre-cropped talking-head recording. This verifies the benchmark path. General video evaluation requires multiple speakers, visible-face tracking, natural dubbing and audio-video drift cases. The sync model remains outside the API verdict. [Oxford SyncNet](https://www.robots.ox.ac.uk/~vgg/software/lipsync/) · [Results](video_sync_trial.json)
+- **Media compression.** WebP re-encoding left all 128 OpenFake binary decisions unchanged. Accuracy was 53.9% before and after. Re-encoding 48 FakeParts clips to low-bitrate 15 fps H.264 changed three binary decisions. Accuracy moved from 56.3% to 58.3%. Neither result establishes robustness under arbitrary edits. [Results](codec_robustness_trial.json)
+- **Live news verdicts.** The lightweight API abstained on all 16 labeled AVeriTeC claims, including all eight supported or refuted claims. Exact label agreement was 4 of 16 because four expected labels were Insufficient evidence. Binary verdict coverage was zero, and no retrieved URL exactly matched an annotated source. This run had no Brave or Google Fact Check Tools credentials. Relative-date claims now require a calendar date before the API transfers a publisher rating. When opted in, a text-and-media submission searches both its typed content and available speech transcript. The report marks transcript coverage as limited. [Results](live_verdict_trial.json)
+- **Local release checks.** Four concurrent clients completed eight authenticated requests across two local accounts. Malformed uploads returned 400, missing credentials returned 401, and cross-account access returned 404. The trial exposed SQLite connections left open after requests on Windows. Transactions now close deterministically. [Results](local_release_trial.json)
+
+Reproduce these checks after preparing the inputs from the first benchmark pass.
+
+```powershell
+python -m pip install python_speech_features==0.6
+python -m evaluation.mixed_authorship_trial
+python -m evaluation.multilingual_speech_trial
+python -m evaluation.video_sync_trial
+python -m evaluation.codec_robustness_trial
+python -m evaluation.live_verdict_trial
+python -m evaluation.local_release_trial
+```
+
+The SyncNet architecture is reproduced from the pinned [MIT-licensed upstream source](https://github.com/joonson/syncnet_python/tree/907c0b579c2e2d83f0eae1b2ac9e720cde4e5623). Its weights and demo media are downloaded separately for research. The codec trial uses the frozen OpenFake-preview and FakeParts subsets prepared by the previous scripts.
+
 ## Remaining release work
 
-Obtain a consented, independently labeled operational holdout with modern generators, mixed and edited documents, non-native English, genuine mobile recordings and unseen codecs. Verify source independence, temporal validity, atomic claim extraction and whole-verdict accuracy with human reviewers. Measure video lip-sync, attribution of specific cloning methods and per-language performance before exposing those labels. Repeat hosted load, authentication and failure-recovery tests before relaunch. The recorded local API tests establish execution and cited-page retrieval, while deployment-level reliability remains unmeasured.
+Obtain a consented operational holdout with modern generators, real editing histories, non-native English and genuine mobile recordings. Extend the sync trial to independently labeled clips. Live verification needs broader search coverage and independent review of source relevance and verdicts. Production latency, hosted accounts, upload quotas and load capacity require a hosted run. The existing hosting pause stays in effect.

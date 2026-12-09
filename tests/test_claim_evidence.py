@@ -65,3 +65,33 @@ def test_provider_failure_and_missing_stance_have_explicit_states():
     assert r["providers"][0]["status"]=="unavailable"
     c=ce.comparison("The council approved bridge repairs.",["The council voted against bridge repairs."])
     assert c["assessment"]=="Inconclusive" and c["method"]=="semantic model unavailable"
+
+
+def test_relative_date_cannot_reuse_exact_publisher_rating(monkeypatch):
+    text = "The city approved the repairs last month."
+    row = dict(title=text, source="FactCheck.org", url="https://www.factcheck.org/old",
+               kind="Published fact-check excerpt")
+    monkeypatch.setattr(ce,"article",lambda source,fetch:dict(
+        source,link_status="retrieved",published="2021-04-01",passages=[text],reviews=[(text,"True")]))
+    result = ce.lookup(text,[("facts",lambda _: [row])],None)
+    claim = result["claims"][0]
+    assert claim["verdict"] == "Insufficient evidence"
+    assert "specific date" in claim["verification_note"]
+    assert "verified_rating" not in result["items"][0]
+
+
+def test_combined_submission_searches_text_and_transcript_without_whole_clip_verdict(monkeypatch):
+    spoken = "The mayor announced repairs."
+    caption = "The council discussed the bridge."
+    data = (Path(__file__).parent/"samples/audio.wav").read_bytes()
+    monkeypatch.setattr(w,"audio_signals",lambda _: (
+        w.signal("audio",.5,"Scope",transcript={"text":spoken}),None))
+    monkeypatch.setattr(w,"edit_signal",lambda *_: w.signal("audio_edits",.5,"Scope"))
+    def evidence(text):
+        assert text == caption+"\n"+spoken
+        return dict(status="retrieved",items=[],claims=[{"verdict":"Genuine"},{"verdict":"Genuine"}])
+    monkeypatch.setattr(w,"evidence",evidence)
+    report = w.execute("news",caption,"",data,"audio.wav","",True,False)
+    assert report["evidence"]["transcript_used"]
+    assert report["evidence"]["coverage_limited"]
+    assert report["verdict"] == "Insufficient evidence"

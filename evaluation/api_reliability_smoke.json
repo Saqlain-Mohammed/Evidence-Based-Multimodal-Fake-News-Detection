@@ -1,7 +1,7 @@
 [
   {
     "mode": "text",
-    "seconds": 2.79,
+    "seconds": 0.61,
     "signals": [
       "ai_text"
     ],
@@ -10,7 +10,7 @@
   },
   {
     "mode": "image",
-    "seconds": 12.83,
+    "seconds": 2.11,
     "signals": [
       "image_ai",
       "image_manipulation"
@@ -20,7 +20,7 @@
   },
   {
     "mode": "video",
-    "seconds": 1.0,
+    "seconds": 0.1,
     "signals": [
       "video",
       "video_edits"
@@ -30,7 +30,7 @@
   },
   {
     "mode": "audio",
-    "seconds": 14.21,
+    "seconds": 1.75,
     "signals": [
       "audio",
       "audio_edits",
@@ -43,7 +43,7 @@
     "mode": "news",
     "query": "Trump Offers No Evidence to Support His Claims of \u2018Fake\u2019 GDP Figures",
     "verdict": "Insufficient evidence",
-    "seconds": 19.43,
+    "seconds": 15.3,
     "provider_status": [
       {
         "claim_index": 0,

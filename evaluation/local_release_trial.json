@@ -1,0 +1,19 @@
+{
+  "successes": 8,
+  "concurrent_clients": 4,
+  "authenticated_accounts": 2,
+  "unauthorized_status": 401,
+  "malformed_document_status": 400,
+  "cross_account_status": 404,
+  "seconds": [
+    0.231,
+    0.295,
+    0.297,
+    0.303,
+    1.247,
+    1.315,
+    1.379,
+    1.464
+  ],
+  "scope": "Loopback and SQLite. Hosted Supabase, internet traffic and load capacity unmeasured."
+}

@@ -1,5 +1,6 @@
 """Provision named local API accounts and validate bearer credentials."""
 from contextvars import ContextVar
+from contextlib import closing
 import hashlib
 import os
 from pathlib import Path
@@ -19,7 +20,7 @@ def authenticate(path, authorization):
     if scheme.lower() != "bearer" or not token or not path.is_file():
         return None
     digest = hashlib.sha256(token.encode()).hexdigest()
-    with sqlite3.connect(path.as_uri()+"?mode=ro", uri=True) as db:
+    with closing(sqlite3.connect(path.as_uri()+"?mode=ro", uri=True)) as db:
         row = db.execute("SELECT name FROM accounts WHERE digest=?", (digest,)).fetchone()
     return row[0] if row else None
 
@@ -28,7 +29,7 @@ def provision(path, name):
     if not name.strip():raise ValueError("An account name is required.")
     path.parent.mkdir(parents=True, exist_ok=True)
     token = secrets.token_urlsafe(32)
-    with sqlite3.connect(path) as db:
+    with closing(sqlite3.connect(path)) as db, db:
         db.execute("CREATE TABLE IF NOT EXISTS accounts(name TEXT PRIMARY KEY, digest TEXT UNIQUE NOT NULL)")
         db.execute("INSERT INTO accounts VALUES (?,?)",(name,hashlib.sha256(token.encode()).hexdigest()))
     return token

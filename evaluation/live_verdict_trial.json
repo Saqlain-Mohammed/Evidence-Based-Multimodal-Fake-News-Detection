@@ -1,0 +1,389 @@
+{
+  "ran_at_utc": "2026-12-09T15:08:53.636927+00:00",
+  "profile": "Lightweight lexical worker, research index off",
+  "search_keys_configured": {
+    "FACT_CHECK_TOOLS_KEY": false,
+    "BRAVE_SEARCH_API_KEY": false
+  },
+  "scope": "Four labeled AVeriTeC development examples per category. Exact-link matching can miss equivalent citations. Cherrypicking and review disagreement are distinct.",
+  "metrics": {
+    "n": 16,
+    "exact_verdict_match": 0.25,
+    "binary_decision_coverage": 0.0,
+    "binary_precision": null,
+    "exact_gold_link_hit": 0.0,
+    "returned_verdicts": {
+      "Insufficient evidence": 16
+    }
+  },
+  "outputs": [
+    {
+      "dev_row": 194,
+      "expected": "Genuine",
+      "verdict": "Insufficient evidence",
+      "providers": [
+        {
+          "provider": "Google News",
+          "status": "ok"
+        },
+        {
+          "provider": "FactCheck.org",
+          "status": "ok"
+        },
+        {
+          "provider": "Wikipedia",
+          "status": "ok"
+        }
+      ],
+      "pages_retrieved": 0,
+      "quoted_pages": 0,
+      "exact_gold_link_hit": false,
+      "seconds": 10.13
+    },
+    {
+      "dev_row": 144,
+      "expected": "Genuine",
+      "verdict": "Insufficient evidence",
+      "providers": [
+        {
+          "provider": "Google News",
+          "status": "ok"
+        },
+        {
+          "provider": "FactCheck.org",
+          "status": "ok"
+        },
+        {
+          "provider": "Wikipedia",
+          "status": "ok"
+        }
+      ],
+      "pages_retrieved": 1,
+      "quoted_pages": 1,
+      "exact_gold_link_hit": false,
+      "seconds": 10.74
+    },
+    {
+      "dev_row": 158,
+      "expected": "Genuine",
+      "verdict": "Insufficient evidence",
+      "providers": [
+        {
+          "provider": "Google News",
+          "status": "ok"
+        },
+        {
+          "provider": "FactCheck.org",
+          "status": "ok"
+        },
+        {
+          "provider": "Wikipedia",
+          "status": "ok"
+        }
+      ],
+      "pages_retrieved": 0,
+      "quoted_pages": 0,
+      "exact_gold_link_hit": false,
+      "seconds": 2.92
+    },
+    {
+      "dev_row": 361,
+      "expected": "Genuine",
+      "verdict": "Insufficient evidence",
+      "providers": [
+        {
+          "provider": "Google News",
+          "status": "ok"
+        },
+        {
+          "provider": "FactCheck.org",
+          "status": "ok"
+        },
+        {
+          "provider": "Wikipedia",
+          "status": "ok"
+        }
+      ],
+      "pages_retrieved": 0,
+      "quoted_pages": 0,
+      "exact_gold_link_hit": false,
+      "seconds": 3.16
+    },
+    {
+      "dev_row": 272,
+      "expected": "Fake",
+      "verdict": "Insufficient evidence",
+      "providers": [
+        {
+          "provider": "Google News",
+          "status": "ok"
+        },
+        {
+          "provider": "FactCheck.org",
+          "status": "ok"
+        },
+        {
+          "provider": "Wikipedia",
+          "status": "ok"
+        }
+      ],
+      "pages_retrieved": 0,
+      "quoted_pages": 0,
+      "exact_gold_link_hit": false,
+      "seconds": 5.55
+    },
+    {
+      "dev_row": 493,
+      "expected": "Fake",
+      "verdict": "Insufficient evidence",
+      "providers": [
+        {
+          "provider": "Google News",
+          "status": "unavailable"
+        },
+        {
+          "provider": "FactCheck.org",
+          "status": "ok"
+        },
+        {
+          "provider": "Wikipedia",
+          "status": "ok"
+        }
+      ],
+      "pages_retrieved": 1,
+      "quoted_pages": 1,
+      "exact_gold_link_hit": false,
+      "seconds": 10.75
+    },
+    {
+      "dev_row": 120,
+      "expected": "Fake",
+      "verdict": "Insufficient evidence",
+      "providers": [
+        {
+          "provider": "Google News",
+          "status": "ok"
+        },
+        {
+          "provider": "FactCheck.org",
+          "status": "ok"
+        },
+        {
+          "provider": "Wikipedia",
+          "status": "ok"
+        }
+      ],
+      "pages_retrieved": 0,
+      "quoted_pages": 0,
+      "exact_gold_link_hit": false,
+      "seconds": 2.73
+    },
+    {
+      "dev_row": 112,
+      "expected": "Fake",
+      "verdict": "Insufficient evidence",
+      "providers": [
+        {
+          "provider": "Google News",
+          "status": "ok"
+        },
+        {
+          "provider": "FactCheck.org",
+          "status": "ok"
+        },
+        {
+          "provider": "Wikipedia",
+          "status": "ok"
+        }
+      ],
+      "pages_retrieved": 0,
+      "quoted_pages": 0,
+      "exact_gold_link_hit": false,
+      "seconds": 3.95
+    },
+    {
+      "dev_row": 153,
+      "expected": "Insufficient evidence",
+      "verdict": "Insufficient evidence",
+      "providers": [
+        {
+          "provider": "Google News",
+          "status": "ok"
+        },
+        {
+          "provider": "FactCheck.org",
+          "status": "ok"
+        },
+        {
+          "provider": "Wikipedia",
+          "status": "ok"
+        }
+      ],
+      "pages_retrieved": 1,
+      "quoted_pages": 1,
+      "exact_gold_link_hit": false,
+      "seconds": 4.28
+    },
+    {
+      "dev_row": 328,
+      "expected": "Insufficient evidence",
+      "verdict": "Insufficient evidence",
+      "providers": [
+        {
+          "provider": "Google News",
+          "status": "ok"
+        },
+        {
+          "provider": "FactCheck.org",
+          "status": "ok"
+        },
+        {
+          "provider": "Wikipedia",
+          "status": "ok"
+        }
+      ],
+      "pages_retrieved": 1,
+      "quoted_pages": 0,
+      "exact_gold_link_hit": false,
+      "seconds": 4.46
+    },
+    {
+      "dev_row": 192,
+      "expected": "Insufficient evidence",
+      "verdict": "Insufficient evidence",
+      "providers": [
+        {
+          "provider": "Google News",
+          "status": "ok"
+        },
+        {
+          "provider": "FactCheck.org",
+          "status": "ok"
+        },
+        {
+          "provider": "Wikipedia",
+          "status": "unavailable"
+        }
+      ],
+      "pages_retrieved": 0,
+      "quoted_pages": 0,
+      "exact_gold_link_hit": false,
+      "seconds": 3.03
+    },
+    {
+      "dev_row": 208,
+      "expected": "Insufficient evidence",
+      "verdict": "Insufficient evidence",
+      "providers": [
+        {
+          "provider": "Google News",
+          "status": "unavailable"
+        },
+        {
+          "provider": "FactCheck.org",
+          "status": "ok"
+        },
+        {
+          "provider": "Wikipedia",
+          "status": "unavailable"
+        }
+      ],
+      "pages_retrieved": 0,
+      "quoted_pages": 0,
+      "exact_gold_link_hit": false,
+      "seconds": 3.09
+    },
+    {
+      "dev_row": 454,
+      "expected": "Conflicting evidence",
+      "verdict": "Insufficient evidence",
+      "providers": [
+        {
+          "provider": "Google News",
+          "status": "ok"
+        },
+        {
+          "provider": "FactCheck.org",
+          "status": "ok"
+        },
+        {
+          "provider": "Wikipedia",
+          "status": "unavailable"
+        }
+      ],
+      "pages_retrieved": 0,
+      "quoted_pages": 0,
+      "exact_gold_link_hit": false,
+      "seconds": 3.13
+    },
+    {
+      "dev_row": 58,
+      "expected": "Conflicting evidence",
+      "verdict": "Insufficient evidence",
+      "providers": [
+        {
+          "provider": "Google News",
+          "status": "ok"
+        },
+        {
+          "provider": "FactCheck.org",
+          "status": "ok"
+        },
+        {
+          "provider": "Wikipedia",
+          "status": "unavailable"
+        }
+      ],
+      "pages_retrieved": 0,
+      "quoted_pages": 0,
+      "exact_gold_link_hit": false,
+      "seconds": 2.8
+    },
+    {
+      "dev_row": 353,
+      "expected": "Conflicting evidence",
+      "verdict": "Insufficient evidence",
+      "providers": [
+        {
+          "provider": "Google News",
+          "status": "ok"
+        },
+        {
+          "provider": "FactCheck.org",
+          "status": "ok"
+        },
+        {
+          "provider": "Wikipedia",
+          "status": "unavailable"
+        }
+      ],
+      "pages_retrieved": 0,
+      "quoted_pages": 0,
+      "exact_gold_link_hit": false,
+      "seconds": 1.62
+    },
+    {
+      "dev_row": 303,
+      "expected": "Conflicting evidence",
+      "verdict": "Insufficient evidence",
+      "providers": [
+        {
+          "provider": "Google News",
+          "status": "ok"
+        },
+        {
+          "provider": "FactCheck.org",
+          "status": "ok"
+        },
+        {
+          "provider": "Wikipedia",
+          "status": "unavailable"
+        }
+      ],
+      "pages_retrieved": 0,
+      "quoted_pages": 0,
+      "exact_gold_link_hit": false,
+      "seconds": 3.2
+    }
+  ]
+}
