@@ -72,6 +72,14 @@ news passages shorter than 80 words. AI text requires at least 20 words.
 
 The Model Lab reads each installed detector's held-out metrics. Each checkpoint folder also contains its machine-readable report. Legacy synthetic weights are excluded from inference.
 
+## Read model evaluation results
+
+A held-out benchmark describes the dataset and task used in that test. Record the
+sample count, class balance and decision threshold when comparing runs. An
+article-pattern score and a claim-verification score measure different tasks.
+For an unfamiliar dataset, report the new result separately and include the
+false-positive rate and the share of inconclusive outcomes.
+
 ## Reproduce public-data training
 
 Downloads use provider releases or documented mirrors, never execute dataset
