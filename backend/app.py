@@ -86,6 +86,14 @@ async def identify(request, call_next):
 
 
 @app.middleware('http')
+async def browser_security_headers(request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault('X-Content-Type-Options', 'nosniff')
+    response.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
+    return response
+
+
+@app.middleware('http')
 async def trace_analysis(request, call_next):
     if request.url.path != '/api/v2/analyze' or request.method != 'POST':
         return await call_next(request)
@@ -118,8 +126,6 @@ def stats(): return RedirectResponse('/api/v2/models')
 def index():
     return FileResponse(ROOT/'frontend/index.html', headers={
         'Cache-Control': 'no-cache',
-        'X-Content-Type-Options': 'nosniff',
-        'Referrer-Policy': 'strict-origin-when-cross-origin',
         'Content-Security-Policy': "frame-ancestors 'self'; base-uri 'self'; object-src 'none'",
     })
 
