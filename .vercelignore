@@ -21,3 +21,6 @@ data/*
 !data/catalog.json
 .env
 .env.*
+
+tmp/
+output/

@@ -4,7 +4,51 @@ from io import BytesIO
 from threading import Lock
 
 from PIL import Image
-from evaluation.image_v5 import HASH, MODEL, load, score
+import hashlib
+import os
+from pathlib import Path
+import numpy as np
+from PIL import ImageOps
+from scipy.special import expit
+
+ROOT = Path(__file__).resolve().parents[1]
+MODEL = ROOT / ('models/public/image_ai/detectra.onnx' if os.getenv('VERCEL') == '1'
+                else 'data/public/image-v5/detectra.onnx')
+# s-gehring/detectra-openfake (CC BY-NC 4.0), revision c84565e5bf8969d95908e12844f551e77ae87105
+HASH='b5bd0fd699469b721b00f6a5626a2616b2b0a34283eece124d90451147ab7fc6'
+
+
+def load():
+    import onnxruntime as ort
+    with MODEL.open('rb') as stream:
+        if hashlib.file_digest(stream, 'sha256').hexdigest() != HASH:
+            raise ValueError('Unexpected image model digest')
+    opts = ort.SessionOptions()
+    opts.intra_op_num_threads = 2 if os.getenv('VERCEL') else 3
+    return ort.InferenceSession(str(MODEL), opts, providers=['CPUExecutionProvider'])
+
+
+def tensor(image,side):
+    w,h=image.size
+    w,h=w*side//min(w,h),h*side//min(w,h)
+    resized=image.resize((w,h),Image.Resampling.BILINEAR)
+    left,top=round((w-384)/2),round((h-384)/2)
+    crop=resized.crop((left,top,left+384,top+384))
+    pixels=np.array(crop,dtype=np.float32)/255
+    pixels=(pixels-[.485,.456,.406])/[.229,.224,.225]
+    return np.ascontiguousarray(pixels.transpose(2,0,1)[None],dtype=np.float32)
+
+
+def score(session,raw):
+    with Image.open(BytesIO(raw)) as im:
+        image=ImageOps.exif_transpose(im).convert('RGB')
+    def single(side):
+        logit=session.run(['logits'],{'pixel_values':tensor(image,side)})[0].item()
+        if not np.isfinite(logit):
+            raise ValueError('Nonfinite inference')
+        return float(expit(.552*logit+.1933))
+    p=single(440)
+    return max(p,single(576),single(768)) if .5<=p<.95 else p
 
 THRESHOLD = 0.95
 _lock = Lock()

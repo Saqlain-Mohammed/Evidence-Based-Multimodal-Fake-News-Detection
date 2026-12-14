@@ -29,3 +29,4 @@ mobile/dist-ios/
 .vercel/
 
 supabase/.temp/
+/models/public/image_ai/detectra.onnx

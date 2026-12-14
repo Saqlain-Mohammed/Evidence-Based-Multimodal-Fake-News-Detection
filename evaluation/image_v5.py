@@ -34,27 +34,7 @@ def load():
     return ort.InferenceSession(str(MODEL),opts,providers=['CPUExecutionProvider'])
 
 
-def tensor(image,side):
-    w,h=image.size
-    w,h=w*side//min(w,h),h*side//min(w,h)
-    resized=image.resize((w,h),Image.Resampling.BILINEAR)
-    left,top=round((w-384)/2),round((h-384)/2)
-    crop=resized.crop((left,top,left+384,top+384))
-    pixels=np.array(crop,dtype=np.float32)/255
-    pixels=(pixels-[.485,.456,.406])/[.229,.224,.225]
-    return np.ascontiguousarray(pixels.transpose(2,0,1)[None],dtype=np.float32)
-
-
-def score(session,raw):
-    with Image.open(BytesIO(raw)) as im:
-        image=ImageOps.exif_transpose(im).convert('RGB')
-    def single(side):
-        logit=session.run(['logits'],{'pixel_values':tensor(image,side)})[0].item()
-        if not np.isfinite(logit):
-            raise ValueError('Nonfinite inference')
-        return float(expit(.552*logit+.1933))
-    p=single(440)
-    return max(p,single(576),single(768)) if .5<=p<.95 else p
+from backend.image_v6 import tensor, score
 
 
 def metrics(rows,threshold=.95):

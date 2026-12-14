@@ -36,7 +36,14 @@ needs to defer checkpoint loading until the first request, set
 
 ## Deploy on Vercel
 
-Deploy from the repository root with the Vercel CLI. Vercel gives FastAPI the
+Deploy from a clean checkout with the Vercel CLI. To include the noncommercial V6 image
+detector, run `python scripts/stage_image.py` first. The script verifies the local
+Detectra weights and stages them under models/public. Do not commit the weights.
+The source is [Detectra](https://huggingface.co/s-gehring/detectra-openfake)
+under CC BY-NC 4.0. The Vercel runtime uses the smaller packaged video and audio
+models. GPTTrace, W2V2-AASIST, offline Whisper and Ollama require a separate host.
+Keep BRAVE_SEARCH_API_KEY and FACT_CHECK_TOOLS_KEY in sensitive production variables.
+Verify /api/config and /api/v2/models after deploying. Vercel gives FastAPI the
 website and API routes, while the Linux dependency lock selects the CPU-only
 Torch wheel and excludes training-only packages. If the account prompts you
 to enable Large Functions, enable it before retrying the deployment.
@@ -46,7 +53,7 @@ vercel deploy --prod
 ```
 
 Without Supabase credentials the Vercel deployment runs analyses in guest mode.
-Reports stay in the current page and can be downloaded. Set `SUPABASE_URL`,
+Guest reports stay in the current page. Set `SUPABASE_URL`,
 `SUPABASE_PUBLISHABLE_KEY`, and `VERITAS_REQUIRE_SUPABASE=1` on the Vercel project
 to enable account-backed history. Apply the migration and allow the deployed URL
 and `/?recover=1` in Supabase Auth. Configure `DROPBOX_APP_KEY` and allow the
