@@ -210,6 +210,8 @@ def test_publisher_context_is_scoped_to_matched_domain():
 
 
 def test_primary_evidence_survives_news_feed_failure(monkeypatch):
+    for key in ('CLAIMVEN_BING_NEWS', 'CLAIMVEN_FACTLY_SEARCH', 'BRAVE_SEARCH_API_KEY', 'FACT_CHECK_TOOLS_KEY'):
+        monkeypatch.setenv(key, '')
     def primary(query):
         return [{'title':'City council approves repairs', 'passage':'The city council approved the bridge repairs.',
                  'url':'https://example.org/article','source':'Test publication','published':'','kind':'Excerpt'}]
@@ -382,14 +384,17 @@ def test_vercel_guest_mode_does_not_save_reports(client, monkeypatch):
 def test_news_rating_requires_agreeing_published_claim_reviews(client,monkeypatch):
     monkeypatch.setattr(w, 'text_signal', lambda *args: w.signal('fake_news', .99, 'Pattern score'))
     claims = []
-    monkeypatch.setattr(w,'evidence',lambda _: {'status':'retrieved','items':[], 'claims':claims})
+    reviews = []
+    monkeypatch.setattr(w,'evidence',lambda _: {'status':'retrieved','items':reviews, 'claims':claims})
     def classify():
         return client.post('/api/v2/analyze',data={'mode':'news','text':'A specific claim.',
             'live_evidence':'true','save':'false'}).json()['findings']['classification']
     assert classify() == 'Insufficient evidence'
     claims.append({'claim':'A specific claim.', 'verdict':'Fake'})
+    assert classify() == 'Insufficient evidence'
+    reviews.append(dict(claim_index=0, url='https://example.org/a', verified_rating='Fake'))
     assert classify() == 'Fake'
-    claims[0]['verdict'] = 'Conflicting evidence'
+    reviews.append(dict(claim_index=0, url='https://example.net/b', verified_rating='Genuine'))
     assert classify() == 'Conflicting evidence'
 
 

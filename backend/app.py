@@ -16,6 +16,8 @@ from accounts import OWNER, account_db, authenticate
 from fastapi.staticfiles import StaticFiles
 from workbench import router, registry, warm_models, direct_upload_limit, video_generation_enabled, voice_enabled
 import cloud_accounts
+import news_ai
+import news_search
 
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -43,7 +45,10 @@ def public_config():
         'guest_analysis': cloud_accounts.on_vercel() and os.getenv('VERITAS_REQUIRE_SUPABASE') != '1',
         'local_token': not config and account_db() is not None,
         'dropbox_key': os.getenv('DROPBOX_APP_KEY', '').strip(),
-        'generative_assistant': bool(os.getenv('VERITAS_ASSISTANT_MODEL', '').strip()),
+        'news_ai_review': news_ai.enabled(),
+        'news_ai_provider': news_ai.provider(),
+        'news_search_configured': news_search.configured(),
+        'generative_assistant': news_ai.provider() == 'ollama' or bool(os.getenv('VERITAS_ASSISTANT_MODEL', '').strip()),
         'history_available': bool(config) or not cloud_accounts.on_vercel(),
         'image_web_search': bool(config and os.getenv('CLAIMVEN_VISION_KEY','').strip()),
         'video_generation': video_generation_enabled(),

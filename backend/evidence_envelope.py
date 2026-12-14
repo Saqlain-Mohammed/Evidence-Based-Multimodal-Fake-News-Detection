@@ -44,7 +44,7 @@ def build_envelopes(report):
             coverage.update(**frames, unit='frames', fraction=frames['inspected']/frames['total'])
         if completed and row.get('scored_words'):
             coverage.update(unit='extracted words', inspected=row['scored_words'], total=row['scored_words'], fraction=1)
-        generated_video = row['id'] == 'video' and row.get('scope') == 'Fully generated video'
+        generated_video = row['id'] in ('video', 'video_generation') and row.get('scope') == 'Fully generated video'
         image_decision = row['id']=='image_ai' and row.get('version') in ('5.3','6')
         voice = row['id']=='audio' and row.get('version')=='w2v2-aasist-itw-1'
         model_decision = (image_decision or generated_video or voice) and valid_score

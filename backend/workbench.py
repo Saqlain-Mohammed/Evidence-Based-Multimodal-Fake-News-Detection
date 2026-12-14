@@ -89,7 +89,7 @@ def v53_primary():
 
 def v6_primary():
     if cloud_accounts.on_vercel():
-        return False
+        return (ROOT/'models/public/image_ai/detectra.onnx').is_file()
     choice = os.getenv('CLAIMVEN_IMAGE_PRIMARY', 'auto')
     if choice != 'auto':
         return choice == '6'
@@ -346,15 +346,13 @@ def load_pixel_model(modified):
 
 
 def paired_news_signal(text, raw):
-    from training.paired_features import image_features, paired_features
+    from training.paired_features import image_features, served_title, paired_scores
     model = artifact('paired_news')
     if model is None:
         return unavailable('paired_news')
-    title = re.split(r'(?<=[.!?])\s+|\n+', text.strip(), maxsplit=1)[0][:1000]
-    features = paired_features(model, [title], [image_features(raw)])
-    decision = model['classifier'].decision_function(features).reshape(-1, 1)
-    score = model['calibration'].predict_proba(decision)[0, 1]
-    return signal('paired_news', score, 'Joint title/image model trained on historical Reddit categories including satire. This estimates a dataset label, not factual truth.', compared_title=title)
+    title = served_title(text)
+    score = paired_scores(model, [title], [image_features(raw)])[0]
+    return signal('paired_news', score, 'Experimental Reddit category signal. It falsely flagged 1,976 of 2,078 original captions in a DGM4 test. Excluded from news verdicts.', compared_title=title)
 
 
 def edit_signal(path, task):
@@ -630,28 +628,40 @@ def encyclopedia_search(query):
 
 
 def fact_check_ratings(text):
-    # Google indexes publishers' ClaimReview statements. Only carry a rating across
-    # when the full claim matches, preserving negation, numbers and punctuation.
+    # Keep close matches for retrieval. Only a fetched publisher match can become evidence.
     key = os.getenv('FACT_CHECK_TOOLS_KEY')
     if not key:
         return []
-    claim = re.split(r'(?<=[.!?])\s+|\n+', text.strip(), maxsplit=1)[0][:1000]
+    claim = text.strip()[:1000]
     response = requests.get('https://factchecktools.googleapis.com/v1alpha1/claims:search',
                             params={'query':claim, 'languageCode':'en', 'pageSize':5},
-                            headers={'X-Goog-Api-Key':key}, timeout=(3,5))
+                            headers={'X-Goog-Api-Key':key}, timeout=(3,5), allow_redirects=False)
+    if response.status_code != 200:
+        raise ValueError('ClaimReview request failed')
     response.raise_for_status()
-    normalize = lambda value: ' '.join(value.casefold().split()).rstrip('.')
     rows = []
-    for item in response.json().get('claims', []):
-        if normalize(claim) != normalize(item.get('text', '')):
+    data = response.json()
+    if not isinstance(data, dict) or not isinstance(data.get('claims', []), list):
+        raise ValueError('Invalid ClaimReview response')
+    for item in data.get('claims', []):
+        if (not isinstance(item, dict) or not isinstance(item.get('text'), str)
+                or not item['text'].strip() or not isinstance(item.get('claimReview'), list)):
+            continue
+        if len(item['text']) > 1000:
             continue
         for review in item.get('claimReview', []):
-            rating = review.get('textualRating', '').strip().lower()
+            if not isinstance(review, dict) or not isinstance(review.get('url'), str):
+                continue
+            rating = str(review.get('textualRating') or '').strip().lower()
+            publisher = review.get('publisher') or {}
+            if not isinstance(publisher, dict):
+                continue
             if rating in claim_evidence.RATINGS and review.get('url','').startswith('https://'):
-                rows.append({'title':review.get('title') or claim, 'passage':item['text'], 'reviewed_claim':item['text'],
-                             'verified_rating':claim_evidence.RATINGS[rating],
-                             'source':review.get('publisher',{}).get('name','Fact checker'),
+                rows.append({'title':review.get('title') or item['text'], 'reviewed_claim':item['text'],
+                             'indexed_rating':claim_evidence.RATINGS[rating],
+                             'source':publisher.get('name','Fact checker'),
                              'url':review['url'],'kind':'Published claim rating','published':review.get('reviewDate','')})
+    rows.sort(key=lambda r:claim_evidence.review_key(r['reviewed_claim']) != claim_evidence.review_key(claim))
     return rows
 
 
@@ -659,6 +669,18 @@ def evidence(text):
     import review_index
     providers = [('Google News', google_headlines), ('FactCheck.org', published_fact_checks),
                  ('Wikipedia', encyclopedia_search)]
+    import news_search
+    enabled = news_search.configured()
+    if enabled['Review archive']:
+        import claim_archive
+        providers.append(('Review archive', claim_archive.search))
+    if enabled['Factly']:
+        providers.append(('Factly', lambda query: news_search.factly(query, public_get)))
+    if enabled['Bing News']:
+        providers.append(('Bing News', lambda query: news_search.bing_news(query, public_get)))
+    import publisher_index
+    if publisher_index.INDEX.is_file() and os.getenv('CLAIMVEN_PUBLISHER_INDEX','1') == '1':
+        providers.append(('Publisher archives', publisher_index.search))
     if review_index.enabled():
         providers.append(('Historical reviews', review_index.search))
     if review_index.FEVER.is_file() and os.getenv('CLAIMVEN_FEVER','1') == '1':
@@ -666,9 +688,9 @@ def evidence(text):
     import hybrid_index
     if hybrid_index.INDEX.is_file() and os.getenv('CLAIMVEN_HYBRID_INDEX','1') == '1':
         providers.append(('Indexed sources', hybrid_index.search))
-    if os.getenv('FACT_CHECK_TOOLS_KEY'):
+    if enabled['ClaimReview']:
         providers.append(('ClaimReview', fact_check_ratings))
-    if os.getenv('BRAVE_SEARCH_API_KEY'):
+    if enabled['Brave Search']:
         providers.append(('Brave Search', claim_evidence.brave_search))
     return claim_evidence.lookup(text, providers, public_get)
 
@@ -764,10 +786,36 @@ def analysis_stage(request_id, stage, timings):
             request_id, stage, outcome, timings[stage])
 
 
+def news_video_checks(path, speech, signals, request_id, timings):
+    """Optional diagnostics, isolated from claim extraction and factual decisions."""
+    audio = path.with_suffix('.wav')
+    checks = []
+    if video_generation_enabled() and not disabled('video'):
+        checks.append(('video_generation', 'AI video generation', path))
+    if speech.get('text') and audio.is_file() and voice_enabled() and not disabled('audio'):
+        checks.append(('audio', 'Synthetic speech in video', audio))
+    for task, name, media in checks:
+        try:
+            with analysis_stage(request_id, task, timings):
+                if task == 'audio':
+                    from voice_generation import classify
+                else:
+                    from video_generation import classify
+                row = classify(media)
+                signals.append(dict(row, id=task, name=name))
+        except Exception:
+            signals.append(dict(id=task, name=name, status='unavailable', probability=None,
+                                verdict='Unavailable', explanation='This optional media check could not run.'))
+
+
 def execute(mode,text,url,raw,filename,reference_text,live_evidence,save=True,dropbox_url='',request_id=None,image_web_search=False,video_check='auto',audio_check='auto'):
     request_id = request_id or uuid.uuid4().hex
     timings = {}
     started=time.monotonic(); signals=[]; ev={'status':'not_requested','items':[]}; refs=[]
+    import news_analysis
+    is_news = mode in ('news','all')
+    parts = [('Submitted text', text)] if text and is_news else []
+    screen, speech = {}, {}
     spoken = ''
     generation = mode == 'video' and video_check != 'edits' and video_generation_enabled()
     voice = mode == 'audio' and audio_check != 'edits' and voice_enabled()
@@ -778,10 +826,28 @@ def execute(mode,text,url,raw,filename,reference_text,live_evidence,save=True,dr
     if dropbox_url:
         raw,_ = public_get(dropbox_url, MAX_BYTES, dropbox=True)
     input_kind = 'text'
-    if url and not text and not raw:
-        text,url,raw,filename = remote_submission(url)
-        if not text.strip() and raw is None:
-            raise ValueError('No article text could be extracted. Paste the article text instead.')
+    link_error = ''
+    if url and (is_news or (not text and not raw)):
+        if not claim_evidence.verified_url(url):
+            raise ValueError('Enter a public HTTP or HTTPS link without login details.')
+        try:
+            article,url,linked,name = remote_submission(url)
+        except (ValueError, OSError, requests.RequestException):
+            if not is_news or not (raw or text):
+                raise
+            article, linked = '', None
+            link_error = 'The submitted link could not be read. Only the other inputs were checked.'
+        if linked is not None:
+            if raw is not None:
+                raise ValueError('With an upload, use an article URL. Check a second media file separately.')
+            raw,filename = linked,name
+        elif article.strip():
+            parts.append(('Linked article', article))
+            text = '\n'.join(filter(None,[text,article]))[:50000]
+        elif is_news and (raw or text):
+            link_error = link_error or 'No readable article found at the link. Only the other inputs were checked.'
+        else:
+            raise ValueError('No readable article found. Paste the text or use a direct media link.')
     allowed = {'image': IMAGE_TYPES, 'audio': AUDIO_TYPES, 'video': VIDEO_TYPES, 'text': DOCUMENT_TYPES}
     if raw is not None and mode in allowed:
         if len(raw) > 20_000_000:
@@ -796,7 +862,9 @@ def execute(mode,text,url,raw,filename,reference_text,live_evidence,save=True,dr
                 raise ValueError('Cannot read this document. Export an unlocked, text-based copy or paste the text.') from exc
             if not extracted.strip():
                 raise ValueError('No readable text found. Paste the text or upload a document with selectable text.')
-            text = (text + '\n' + extracted).strip()
+            if is_news:
+                parts.append(('Document', extracted))
+            text = (text + '\n' + extracted).strip()[:50000]
             raw = None
     if reference_text.strip(): refs.append({'title':'Your comparison reference','text':reference_text})
     if mode in ('news','text','all') and text:
@@ -818,19 +886,30 @@ def execute(mode,text,url,raw,filename,reference_text,live_evidence,save=True,dr
                 im.verify()
             if mode not in ('image','all','news'): raise ValueError('Select image or combined analysis for an image file.')
             from vision_context import describe_image
+            if is_news:
+                screen = news_analysis.screen_text(raw)
             single_image = mode == 'image' and v6_primary()
             vision = {} if single_image else describe_image(raw)
             if v6_primary():
                 from image_v6 import classify, UnsupportedImage
                 if disabled('image_ai'):
-                    raise HTTPException(503, 'The V6 image detector is disabled.')
-                with analysis_stage(request_id, 'image_v6', timings):
-                    try:
-                        signals.append(classify(raw))
-                    except UnsupportedImage:
-                        raise
-                    except Exception as exc:
-                        raise HTTPException(503, f'V6 inference failed. Request {request_id}.') from exc
+                    if not is_news:
+                        raise HTTPException(503, 'The V6 image detector is disabled.')
+                    signals.append(unavailable('image_ai'))
+                else:
+                    with analysis_stage(request_id, 'image_v6', timings):
+                        try:
+                            signals.append(classify(raw))
+                        except UnsupportedImage as exc:
+                            if not is_news:
+                                raise
+                            signals.append(dict(unavailable('image_ai', str(exc)), verdict='Unsupported image'))
+                        except Exception as exc:
+                            if not is_news:
+                                raise HTTPException(503, f'V6 inference failed. Request {request_id}.') from exc
+                            logging.warning('Optional image inference failed for news request %s', request_id)
+                            signals.append(dict(unavailable('image_ai', 'Image inference failed.'),
+                                                verdict='Unavailable'))
             elif v53_primary() and not disabled('image_ai'):
                 with analysis_stage(request_id,'image_v53',timings):
                     try:
@@ -885,27 +964,49 @@ def execute(mode,text,url,raw,filename,reference_text,live_evidence,save=True,dr
                 if task == 'video' and mode in ('news','all'):
                     from transcription import transcript_video
                     media_result['transcript'] = transcript_video(path)
+                    screen = news_analysis.screen_text(path, video=True)
+                if is_news and task == 'audio' and not media_result.get('transcript'):
+                    from transcription import transcript
+                    media_result['transcript'] = transcript(path)
+                if is_news and media_result.get('transcript', {}).get('text'):
+                    from news_speech import refine
+                    with analysis_stage(request_id, 'news_speech', timings):
+                        track = path.with_suffix('.wav') if task == 'video' else path
+                        media_result['transcript'] = refine(track, media_result['transcript'])
                 signals.append(media_result)
                 if not generation and not voice:
                     signals.append(edit_signal(path,'audio_edits' if task=='audio' else 'video_edits'))
                 if conversion_result is not None:
                     signals.append(conversion_result)
+                if is_news and task == 'video':
+                    news_video_checks(path, media_result['transcript'], signals, request_id, timings)
                 spoken = media_result.get('transcript', {}).get('text') or ''
-                if spoken and mode in ('news','all'):
+                if is_news:
+                    speech = media_result.get('transcript', {})
+                if spoken and is_news and not text:
                     news = text_signal('fake_news', spoken)
                     news['name'] = 'Transcript news credibility'
                     signals.append(news)
         else: raise ValueError('Unsupported file. Use TXT, DOCX, PDF, JPG, PNG, WEBP, M4A, MP3, WAV, FLAC, OGG, MP4, WEBM or MOV.')
-    evidence_text = text if mode in ('news','text','all') or (mode=='image' and input_kind=='image') else ''
-    if spoken and mode in ('news','all'):
-        evidence_text = '\n'.join(filter(None,(evidence_text,spoken)))
-    if live_evidence and evidence_text:
-        with analysis_stage(request_id, 'evidence_retrieval', timings):
-            ev = evidence(evidence_text)
-        if spoken and mode in ('news','all'):
-            # An ASR excerpt has limited coverage and can omit or mistranscribe claims.
-            ev['coverage_limited'] = True
-            ev['transcript_used'] = True
+    evidence_text = ''
+    if is_news:
+        if spoken:
+            parts.append(('Speech', speech.get('segments_text') or spoken))
+        for sample in screen.get('samples',[]):
+            where = 'Image text' if sample['seconds'] is None else f"Screen at {sample['seconds']:g}s"
+            parts.append((where,sample['text']))
+        evidence_text, origins, limited = news_analysis.prepare(parts)
+        with analysis_stage(request_id,'evidence_retrieval',timings):
+            import basic_facts
+            ev = basic_facts.retrieve(evidence_text, live=live_evidence,
+                                      search=evidence if live_evidence else news_analysis.local_claims,
+                                      fetch=public_get, split=claim_evidence.claims)
+        ev['coverage_limited'] = bool(limited or link_error or ev.get('coverage_limited') or spoken or screen.get('samples'))
+        ev['transcript_used'] = bool(spoken)
+        ev['single_submitted_claim'] = bool(parts and parts[0][0] == 'Submitted text' and
+                                            len(claim_evidence.sentences(parts[0][1])) == 1)
+        ev['live_requested'] = bool(live_evidence)
+        news_analysis.brief(ev,origins,url,reference_text)
         refs.extend(dict(title=r['title'],url=r['url'],text=r['passage']) for r in ev['items']
                     if r.get('passage') and r.get('link_status') == 'retrieved' and r.get('comparison'))
     overlap = plagiarism(text,refs) if text and mode in ('text','all') else None
@@ -919,14 +1020,20 @@ def execute(mode,text,url,raw,filename,reference_text,live_evidence,save=True,dr
                 signals.append(compare(research_dir,input_kind,text.encode() if input_kind=='text' else raw))
     result={'id':uuid.uuid4().hex,'created_at':datetime.now(timezone.utc).isoformat(),'mode':mode,
         'title':(text[:110] or filename or url),'signals':signals,'evidence':ev,'plagiarism':overlap,
-        'reference_comparison':compare_claim(text, re.split(r'(?<=[.!?])\s+|\n+',reference_text)) if reference_text and mode in ('news','all','text') else None,
-        'source':source_info(url),
+        'reference_comparison':next((c['reference'] for c in ev.get('claims',[]) if c.get('reference')), None),
+        'source':source_info('' if link_error else url),
         'fusion':{'method':'explainable decision policy','probability':None,
             'note':'Scores measure different tasks and are kept separate. A title and image supplied together receive a separate learned Fakeddit score. Other detector outputs retain their individual meanings.'},
         'limitations':['Automated scores are research signals and can be wrong.','AI-generated content may be factual; human-written content may be false.',
             'Evidence headlines are not proof of support or contradiction.'],
         'elapsed_seconds':round(time.monotonic()-started,2), 'input_kind': input_kind, 'saved': save}
     from report_findings import findings
+    if is_news:
+        result['news_inputs'] = dict(speech=speech, screen=screen, url=url, link_error=link_error,
+                                     channels=list(dict.fromkeys(name for name,body in parts if body)))
+        result['fusion'] = dict(method='claim_retrieval', probability=None,
+            note='Factual verdicts use matching reviews or structured geographic records. Media signals alone cannot establish a claim.')
+        result['limitations'] = ['Up to six distinct claims are checked. English speech covers up to two minutes. Screen text comes from up to eight frames. Extraction may miss or misread details.']
     if voice:
         result['fusion'] = dict(method='median_speech_score',probability=None,
                                 note='W2V2-AASIST checks up to five short samples. Each usable sample has equal weight.')
@@ -941,19 +1048,22 @@ def execute(mode,text,url,raw,filename,reference_text,live_evidence,save=True,dr
     if raw and input_kind in ('image','video','audio'):
         from content_credentials import inspect
         result['provenance'] = inspect(raw,Path(filename).suffix.lower())
-        match = media_reference(raw, input_kind)
+        match = media_reference(raw, input_kind) if is_news else None
         result['media_reference'] = match
         if match:
-            ev['items'].insert(0, match)
+            ev['items'].append(match)  # Citation positions must stay stable.
     if input_kind == 'image':
         result['image_metadata'] = image_review.metadata(raw)
+    if not is_news:
+        result.pop('media_reference', None)
+        result['source'] = {}
+        result['limitations'] = ['AI detection is experimental. A model score cannot establish how a file was created.']
+        result['fusion'] = dict(method='separate_checks',probability=None,note='Each detector measures a separate pattern in your submission.')
     result['findings'] = findings(result, text)
     if input_kind == 'image':
         result['vision'] = vision
         result['limitations'].append('JPEG recompression can hide edit traces. The manipulation check cannot reliably identify face swaps.')
-        if mode=='image' and text:
-            result['caption_check'] = {'requested':bool(live_evidence),'scope':'Caption evidence is independent of the image generation score.'}
-        if not result.get('media_reference'):
+        if is_news and not result.get('media_reference'):
             try:
                 lead=image_review.lookup(raw,media_sources())
             except (ImportError,OSError,ValueError):
@@ -962,9 +1072,9 @@ def execute(mode,text,url,raw,filename,reference_text,live_evidence,save=True,dr
                 result['visual_lookup']='similar' if lead else 'no_match'
                 if lead:
                     ev['items'].append(lead)
-        else:
+        elif is_news:
             result['visual_lookup']='exact'
-        if image_web_search and mode=='image' and cloud_accounts.SESSION.get():
+        if image_web_search and is_news and cloud_accounts.SESSION.get():
             with analysis_stage(request_id,'reverse_image_search',timings):
                 status,leads=image_review.web_matches(raw)
             result['web_lookup']=status
@@ -1096,13 +1206,13 @@ async def analyze(request:Request,mode:str=Form('all'),text:str=Form(''),url:str
     if len(text)>50000 or len(reference_text)>100000: raise HTTPException(413,'Text exceeds the supported length.')
     if max(len(url), len(dropbox_url)) > 4096:
         raise HTTPException(413,'The URL is too long.')
-    if dropbox_url and (file or url or not Path(dropbox_name).suffix.lower() in FILE_TYPES):
+    if dropbox_url and (file or (url and mode not in ('news','all')) or not Path(dropbox_name).suffix.lower() in FILE_TYPES):
         raise HTTPException(400,'Select one supported Dropbox file at a time.')
     ai_mode = mode in ('text','image','video','audio')
-    if image_web_search and (mode!='image' or not cloud_accounts.SESSION.get()):
-        raise HTTPException(403,'Sign in and select the image detector to use web image search.')
+    if image_web_search and (mode not in ('news','all') or not cloud_accounts.SESSION.get()):
+        raise HTTPException(403,'Sign in and select News to use web image search.')
     limit = min(direct_upload_limit(), 20_000_000) if ai_mode else direct_upload_limit()
-    if storage_path and (file or dropbox_url or url or not original_name or
+    if storage_path and (file or dropbox_url or (url and mode not in ('news','all')) or not original_name or
                          Path(storage_path).suffix.lower() != Path(original_name).suffix.lower() or
                          Path(original_name).suffix.lower() not in FILE_TYPES):
         raise HTTPException(400, 'Invalid stored submission.')

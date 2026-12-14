@@ -4,3 +4,4 @@ onnxruntime>=1.23,<2
 c2pa-python==0.39.1
 timm==1.0.32
 sentencepiece>=0.2,<1
+rapidocr==3.10.1

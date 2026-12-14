@@ -40,7 +40,7 @@ def transcript(path):
     phrases.append(json.loads(recognizer.FinalResult())["text"])
     text = " ".join(filter(None, phrases))
     return {"status": "Transcribed" if text else "No English speech recognized", "text": text,
-            "language": "en-US", "seconds": duration, "engine": "Vosk small English 0.15 (pretrained)"}
+            "segments_text": "\n".join(filter(None, phrases)), "language": "en-US", "seconds": duration, "engine": "Vosk small English 0.15 (pretrained)"}
 
 
 def media_audio_track(path, container):
@@ -69,3 +69,5 @@ def transcript_video(path):
         return transcript(media_audio_track(path, container))
     except (OSError, ValueError):
         return {"status": "No decodable audio track", "text": ""}
+    except (ImportError, RuntimeError):
+        return {"status": "Speech recognition unavailable", "text": ""}

@@ -159,3 +159,73 @@ def test_combined_submission_searches_text_and_transcript_without_whole_clip_ver
     assert report["evidence"]["transcript_used"]
     assert report["evidence"]["coverage_limited"]
     assert report["verdict"] == "Insufficient evidence"
+
+
+def test_six_claims_share_page_budget(monkeypatch):
+    seen = []
+    def read(row, _):
+        seen.append(row['url'])
+        return dict(row, passages=[], link_status='retrieved')
+    monkeypatch.setattr(ce, 'article', read)
+    groups = [[dict(kind='Article', url=f'https://example.org/{i}/{j}') for j in range(4)]
+              for i in range(6)]
+    cached = ce.fetch_ranked_pages(groups, None)
+    assert len(cached) == len(seen) == 8
+    assert all(group[0]['url'] in cached for group in groups)
+    assert len(ce.fetch_ranked_pages([groups[0]]*6, None)) == 4
+
+
+def test_review_typography_keeps_meaningful_differences():
+    page = dict(url='https://fullfact.org/test', reviews=[('The mayor’s plan costs £3 million.', 'True')])
+    check = lambda claim: ce.published_rating(claim, page, page, None, None)
+    assert check("The mayor's plan costs £3 million") == 'Genuine'
+    assert check("The mayor's plan costs £4 million") is None
+    assert check("The mayor's plan does not cost £3 million") is None
+
+
+def test_url_leads_never_supply_ratings(tmp_path):
+    import sqlite3
+    import publisher_index
+    from contextlib import closing
+    path = tmp_path/'test.sqlite3'
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute('CREATE VIRTUAL TABLE articles USING fts5(title, url UNINDEXED)')
+        db.executemany('INSERT INTO articles VALUES (?, ?)', [
+            ('council bridge approved', 'https://fullfact.org/bridge'),
+            ('council bridge', 'https://other.example/bridge')])
+    hits = publisher_index.search('council bridge', path)
+    assert len(hits) == 1 and 'verified_rating' not in hits[0] and 'passage' not in hits[0]
+    assert not publisher_index.search('council schools', path)
+
+
+def test_unrelated_reporting_is_not_a_contradiction(monkeypatch):
+    claim = 'The state of Massachusetts deleted ballot images during the 2020 election.'
+    unrelated = ['The 2021 election had no reports of voter fraud.',
+                 'Washington deleted all ballot images during the 2020 election.',
+                 'Massachusetts deleted ballot images during the 2016 election.',
+                 'Claim: ' + claim, claim]
+    good = 'Massachusetts did not delete the ballot images during the 2020 election.'
+    assert ce.relevant_passages(claim, unrelated + [good]) == [good]
+    row = dict(title=claim, kind='Publisher URL lead', url='https://fullfact.org/example')
+    monkeypatch.setattr(ce, 'article', lambda original, fetch: dict(
+        original, link_status='retrieved', passages=unrelated))
+    monkeypatch.setattr(ce, 'stance_scores', lambda _: pytest.fail('Unrelated passage reached NLI'))
+    result = ce.lookup(claim, [('Archive', lambda _: [row])], None)
+    assert not result['items'][0].get('quote_verified')
+    assert result['claims'][0]['verdict'] == 'Insufficient evidence'
+
+
+def test_factly_review_requires_explicit_paired_publisher_labels(monkeypatch):
+    article = ('<article><div class="entry-content"><blockquote class="wp-block-quote">'
+               '<p class="wp-block-paragraph"><strong>Claim:</strong> A bridge was closed.</p>'
+               '<p class="wp-block-paragraph"><strong>Fact:</strong> The bridge is open. '
+               'Hence, the claim made in the post is FALSE.</p></blockquote></div></article>')
+    def extract(body, host='factly.in'):
+        url = 'https://' + host + '/story'
+        monkeypatch.setattr(ce, 'crawl', lambda *_: (body.encode(), url, 'text/html'))
+        return ce.article(dict(url=url), None).get('reviews')
+    assert extract(article) == [('A bridge was closed.', 'FALSE')]
+    assert not extract(article, 'another.example')
+    assert not extract(article.replace('FALSE', 'not FALSE'))
+    assert not extract('<blockquote>' + article + '</blockquote>')
+    assert not extract(article*2)

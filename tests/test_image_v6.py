@@ -35,7 +35,7 @@ def test_v6_upload_and_retrieval(monkeypatch, score, expected):
     assert report['verdict']==report['findings']['classification']==expected
     envelope=report['evidence_envelopes'][0]
     assert envelope['verdict']==expected and envelope['decision_threshold']==.95
-    assert any('https://example.org/sample' in f for f in context_for(report))
+    assert not any('https://example.org/sample' in f for f in context_for(report))
 
 
 def test_v6_unsupported_input():

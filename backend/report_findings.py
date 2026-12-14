@@ -20,7 +20,7 @@ def findings(report, text):
     if generated_video:
         target = 'Fully generated video'
     reason = 'The submitted content and available evidence do not establish a definitive classification.'
-    if news and (kind == 'text' or text.strip()):
+    if news:
         label = 'Insufficient evidence'
         reason = 'No agreeing published rating establishes this claim.'
     elif kind == 'text':
@@ -43,9 +43,27 @@ def findings(report, text):
     if news:
         evidence = report['evidence']
         claims = evidence.get('claims', [])
+        if not claims and kind in ('image','audio','video'):
+            reason = 'No checkable claim was extracted. Add a caption, article link or transcript describing what happened, where and when.'
         if claims:
             verdicts = {c['verdict'] for c in claims}
-            if 'Conflicting evidence' in verdicts:
+            focus = claims[0]
+            if (evidence.get('single_submitted_claim') and 'Submitted text' in focus.get('origins', [])
+                    and focus.get('citations') and focus['verdict'] in ('Genuine', 'Fake')
+                    and (evidence.get('coverage_limited') or len(claims) > 1)):
+                label = 'Submitted claim · ' + focus['verdict']
+                reason = (focus.get('reference_fact', '') + ' This verdict applies only to the typed claim.').strip()
+            elif (len(claims) == 1 and evidence.get('coverage_limited') and
+                  focus.get('citations') and focus['verdict'] in ('Genuine', 'Fake') and
+                  focus.get('origins') and all(o in ('Speech', 'Image text') or o.startswith('Screen at ')
+                                               for o in focus['origins'])):
+                speech = 'Speech' in focus['origins']
+                screen = any(o != 'Speech' for o in focus['origins'])
+                scope = 'Extracted' if speech and screen else 'Spoken' if speech else 'On-screen'
+                label = scope + ' claim · ' + focus['verdict']
+                reason = (focus.get('reference_fact', '') +
+                          ' Check the extracted wording. This verdict covers only that statement.').strip()
+            elif 'Conflicting evidence' in verdicts:
                 label, reason = 'Conflicting evidence', 'Published reviews disagree about the same claim.'
             elif len(verdicts) == 1 and not evidence.get('coverage_limited'):
                 label = verdicts.pop()
@@ -56,11 +74,23 @@ def findings(report, text):
             else:
                 label = 'Insufficient evidence'
                 reason = 'The claim-level findings do not establish a single verdict for the whole submission.'
-            if label == 'Insufficient evidence' and any(c.get('verification_note') for c in claims):
+            if label in ('Genuine', 'Fake') and any(c.get('reference_fact') for c in claims):
+                reason = (focus['reference_fact'] if len(claims) == 1 else
+                          'See the referenced facts and comparisons for each statement below.')
+            if label == 'Insufficient evidence' and any(c.get('archived_ratings') for c in claims):
+                reason = 'An archived review matches the wording. Its relevance to the current submission is unconfirmed.'
+            elif label == 'Insufficient evidence' and evidence.get('retrieval_status') == 'offline':
+                reason = 'Live search is off. Enable it to verify the claims against publisher pages.'
+            elif label == 'Insufficient evidence' and any(c.get('verification_note') for c in claims):
                 reason = 'Use a specific date or date range for claims with relative dates, then run the lookup again.'
+            elif label == 'Insufficient evidence' and any(c.get('publisher_notes') for c in claims):
+                reason = 'A publisher provided context without a clear true or false rating. See the review below.'
+            elif label == 'Insufficient evidence' and evidence.get('cited_count'):
+                reason = 'See the passages below. Their wording alone cannot establish a factual verdict.'
             elif label == 'Insufficient evidence' and any(c.get('retrieval_status') == 'retrieval_failed' for c in claims):
                 reason = 'Evidence retrieval failed for one or more claims. Retry the search when the providers are available.'
-    comparisons = [row['comparison'] for row in report['evidence']['items'] if row.get('comparison')]
+    comparisons = [row['comparison'] for row in report['evidence']['items'] if row.get('comparison')
+                   and not row.get('submitted_source') and row.get('publication_status') != 'future']
     if report.get('reference_comparison'):
         comparisons.append(report['reference_comparison'])
     overlap = (report.get('plagiarism') or {}).get('overlap_pct')

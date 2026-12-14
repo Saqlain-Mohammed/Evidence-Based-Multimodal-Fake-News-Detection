@@ -106,7 +106,7 @@ def test_caption_and_history(monkeypatch,tmp_path):
     res=client.post('/api/v2/analyze',data=data,files=files)
     assert res.status_code==200,res.text[:160]
     result=res.json()
-    assert calls==['Test caption'] and result['image_metadata']['software_tag']
+    assert calls==[] and result['image_metadata']['software_tag']
     assert result['image_research']['status']=='experimental'
     assert result['verdict']=='Inconclusive'
     assert result['saved']
@@ -135,11 +135,11 @@ def test_stored_image_and_provider(monkeypatch):
         match_method='web_detection',url='https://example.org/',passage='Origin unverified.')]))
     writes=[]
     monkeypatch.setattr(w.cloud_accounts,'reports',lambda *a,**kwargs:writes.append(kwargs))
-    data=dict(mode='image',storage_path='user-id/a.jpg',original_name='input.jpg',image_web_search='true')
+    data=dict(mode='news',storage_path='user-id/a.jpg',original_name='input.jpg',image_web_search='true')
     response=TestClient(app).post('/api/v2/analyze',data=data,headers={'Authorization':'Bearer test'})
     assert response.status_code==200
     report=response.json()
-    assert report['web_lookup']=='matches' and report['verdict']=='Inconclusive'
+    assert report['web_lookup']=='matches' and report['verdict']=='Insufficient evidence'
     assert writes[0]['payload']['user_id']=='user-id'
     assert writes[0]['payload']['result']['image_metadata']==report['image_metadata']
 
