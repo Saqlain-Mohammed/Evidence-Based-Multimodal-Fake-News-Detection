@@ -1,0 +1,58 @@
+{
+  "split": "SciFact official development; gold documents and separate gold-rationale relation task",
+  "inputs": 300,
+  "gold_pairs": 209,
+  "class_order": [
+    "support",
+    "neutral",
+    "contradiction"
+  ],
+  "sentence_top1": {
+    "lexical": 0.5167464114832536,
+    "hybrid": 0.5119617224880383
+  },
+  "lexical_stance": {
+    "accuracy": 0.3397129186602871,
+    "confusion": [
+      [
+        39,
+        57,
+        42
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        11,
+        28,
+        32
+      ]
+    ]
+  },
+  "bart_stance": {
+    "accuracy": 0.46411483253588515,
+    "confusion": [
+      [
+        52,
+        75,
+        11
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        3,
+        23,
+        45
+      ]
+    ]
+  },
+  "decisive_coverage": 0.7177033492822966,
+  "decisive_accuracy": 0.4666666666666667,
+  "baseline_seconds": 0.025289100000009057,
+  "bart_seconds": 376.3672303000003
+}

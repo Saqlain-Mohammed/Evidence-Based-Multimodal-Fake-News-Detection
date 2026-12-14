@@ -1,0 +1,11 @@
+{
+  "index": "AVeriTeC train annotations only",
+  "unique_urls": 4174,
+  "exact_passage_checks": 8,
+  "exact_passage_hits": 8,
+  "development_claims_with_indexed_source": 24,
+  "examined": 24,
+  "returned_any": 17,
+  "matched_annotated_url": 7,
+  "scope": "Offline retrieval diagnostic. Exact passage queries reuse indexed documents. URL overlap does not establish a verdict."
+}

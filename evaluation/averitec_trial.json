@@ -1,0 +1,26 @@
+{
+  "dataset": "AVeriTeC official dev; source ranking within pooled annotated answers",
+  "claims": 414,
+  "claims_without_usable_source": 86,
+  "passages": 883,
+  "unique_urls": 727,
+  "semantic_elapsed_s": 36.61,
+  "methods": {
+    "lexical": {
+      "source_hit_at_1": 0.427536231884058,
+      "source_precision_at_5": 0.18888888888888958,
+      "source_recall_at_5": 0.547210720036807
+    },
+    "semantic": {
+      "source_hit_at_1": 0.5917874396135265,
+      "source_precision_at_5": 0.241545893719808,
+      "source_recall_at_5": 0.7068150448585231
+    },
+    "hybrid": {
+      "source_hit_at_1": 0.5483091787439613,
+      "source_precision_at_5": 0.22270531400966287,
+      "source_recall_at_5": 0.6530883367839893
+    }
+  },
+  "scope": "Known evidence pool. Links are annotated references; internet search, link availability and verdicts are evaluated separately."
+}
