@@ -105,7 +105,7 @@ function accountContent(tab) {
       checkView('complete_notice','Completion notifications','Show an in-app notification when a report is ready.', settings.complete_notice) +
       (config.history_available === false ? '<p>Guest analyses are temporary. Download reports from the results page.</p>' :
         checkView('save_history','Save new analyses','Store report details in your history. Raw uploads are processed temporarily.', settings.save_history)) +
-      checkView('live_evidence','Enable live evidence by default','Send a short search query when checking related reporting.', settings.live_evidence) + submit('Save preferences'));
+      checkView('live_evidence','Search published sources by default in News','Send claim queries from text, speech and screen captions to search providers.', settings.live_evidence) + submit('Save preferences'));
   }
   if (!client && config.local_token) {
     return form('token', field('Workspace access token','token','password','off','required') + submit('Connect'));

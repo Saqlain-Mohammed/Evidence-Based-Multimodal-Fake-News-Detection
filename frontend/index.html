@@ -10,11 +10,12 @@
   <link rel="apple-touch-icon" href="/static/claimven-192.png">
   <link rel="manifest" href="/static/manifest.webmanifest?v=17">
   <link rel="stylesheet" href="/static/motion.css">
-  <link rel="stylesheet" href="/static/styles.css?v=19">
-  <link rel="stylesheet" href="/static/studio.css?v=19">
-  <link rel="stylesheet" href="/static/dashboard.css?v=19">
+  <link rel="stylesheet" href="/static/styles.css?v=20">
+  <link rel="stylesheet" href="/static/studio.css?v=22">
+  <link rel="stylesheet" href="/static/dashboard.css?v=21">
+  <link rel="stylesheet" href="/static/workspace.css?v=1">
   <script src="/static/theme.js"></script>
-  <script type="module" src="/static/app.js?v=9"></script>
+  <script type="module" src="/static/app.js?v=13"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -39,17 +40,30 @@
     <div id="home-view">
       <section class="hero shell" aria-labelledby="hero-title">
         <div class="hero-content">
-          <span class="eyebrow"><span class="eyebrow-dot"></span> CONTENT VERIFICATION</span>
-          <h1 id="hero-title">Trace claims.<br><span>Inspect media.</span></h1>
-          <p>Check a news claim against published sources, or inspect a file for signs of generation and editing.</p>
+          <h1 id="hero-title">Check the facts.<br><span>Spot AI media.</span></h1>
+          <p>Compare claims with published sources or check text, images, video and audio for signs of AI generation.</p>
           <div class="button-row">
-            <a class="button primary" href="#news"><span data-icon="scan"></span> Verify news <span data-icon="arrow"></span></a>
-            <a class="button secondary" href="#ai/text">Explore AI detectors <span data-icon="arrow-up"></span></a>
+            <a class="button primary" href="#news">Verify news <span data-icon="arrow"></span></a>
+            <a class="button secondary" href="#ai/text">Check for AI</a>
           </div>
         </div>
         <div class="hero-visual" aria-hidden="true">
-          <div class="optical-stage"><div class="optical-sheet"><i></i><b></b><b></b><b></b><b></b></div><div class="loupe"><div class="loupe-handle"></div><div class="loupe-rim"><div class="loupe-glass"></div></div></div></div>
-          <span class="art-corner top"></span><span class="art-corner bottom"></span>
+          <div class="optical-stage">
+            <div class="optical-sheet">
+              <svg viewBox="0 0 300 260" fill="currentColor">
+                <path d="M0 5h300v3H0zM0 56h300v1H0zM0 60h300v2H0z"/>
+                <text x="150" y="47" text-anchor="middle" font-family="Georgia,serif" font-weight="bold" font-size="44" letter-spacing="-2">The Daily</text>
+                <path d="M0 78h182v112H0z" fill="#9baabb"/>
+                <circle cx="132" cy="106" r="15" fill="#e9ebeb"/>
+                <path d="M0 153l48-49 38 40 14-13 45 38 37-21v42H0z" fill="#607185"/>
+                <path d="M0 169l29-20 35 11 51-26 67 34v22H0z"/>
+                <path d="M197 83h103m-103 8h91m-91 8h99" stroke="currentColor" stroke-width="5"/>
+                <path d="M197 114h103v76H197zM0 204h87v49H0zm98 0h84v49H98zm99 0h103v49H197z" fill="url(#print-lines)"/>
+                <defs><pattern id="print-lines" width="1" height="7" patternUnits="userSpaceOnUse"><path d="M0 0h1v2H0z"/></pattern></defs>
+              </svg>
+            </div>
+            <div class="loupe"><div class="loupe-handle"></div><div class="loupe-rim"><div class="loupe-glass"></div></div></div>
+          </div>
         </div>
       </section>
       <div class="shell">
@@ -72,9 +86,9 @@
           <div class="section-heading"><div><span class="eyebrow">WORKFLOW</span><h2 id="workflow-title">How verification works</h2><p>Choose what you want to check and follow the evidence from input to report.</p></div></div>
           <div class="verification-guide">
             <fieldset class="guide-switch"><legend class="visually-hidden">Choose a verification workflow</legend><label><input type="radio" name="guide-path" value="news" checked aria-controls="guide-news"><span><i data-icon="news"></i>Check a news claim</span></label><label><input type="radio" name="guide-path" value="ai" aria-controls="guide-ai"><span><i data-icon="scan"></i>Inspect AI content</span></label></fieldset>
-            <div class="guide-path" id="guide-news"><ol class="guide-steps" aria-label="Check a news claim steps"><li><span class="guide-number" aria-hidden="true">01</span><div><h3>Choose one claim</h3><p>Paste the statement or link to the public article. Include the original wording and publisher when you can.</p></div></li><li><span class="guide-number" aria-hidden="true">02</span><div><h3>Find reporting to compare</h3><p>Turn on related reporting to look for sources. You can also paste a reference passage to check for conflicting statements.</p></div></li><li><span class="guide-number" aria-hidden="true">03</span><div><h3>Read the finding in context</h3><p>Open the cited sources and compare what they say with the claim. A writing-pattern score alone cannot establish whether it is true.</p></div></li></ol><aside class="guide-kit"><h3>What to bring</h3><div class="kit-item"><i data-icon="text"></i><div><strong>Exact wording</strong><small>Include dates, names and the specific claim.</small></div></div><div class="kit-item"><i data-icon="link"></i><div><strong>Original article</strong><small>A public URL lets ClaimVen check the publisher.</small></div></div><div class="kit-item"><i data-icon="evidence"></i><div><strong>Comparison source</strong><small>Optional. A relevant passage gives the model something to compare.</small></div></div><a class="button primary" href="#news">Check a claim<span data-icon="arrow"></span></a></aside></div>
+            <div class="guide-path" id="guide-news"><ol class="guide-steps" aria-label="Check a news claim steps"><li><span class="guide-number" aria-hidden="true">01</span><div><h3>Choose one claim</h3><p>Paste the statement or link to the public article. Include the original wording and publisher when you can.</p></div></li><li><span class="guide-number" aria-hidden="true">02</span><div><h3>Find reporting to compare</h3><p>Enable Search published sources in News to find reporting that supports or contradicts the claim.</p></div></li><li><span class="guide-number" aria-hidden="true">03</span><div><h3>Read the finding in context</h3><p>Open the cited sources and compare what they say with the claim. A writing-pattern score alone cannot establish whether it is true.</p></div></li></ol><aside class="guide-kit"><h3>What to bring</h3><div class="kit-item"><i data-icon="text"></i><div><strong>Exact wording</strong><small>Include dates, names and the specific claim.</small></div></div><div class="kit-item"><i data-icon="link"></i><div><strong>Original article</strong><small>A public URL lets ClaimVen check the publisher.</small></div></div><div class="kit-item"><i data-icon="evidence"></i><div><strong>Attachment</strong><small>Add an image, document, video or recording for context.</small></div></div><a class="button primary" href="#news">Check a claim<span data-icon="arrow"></span></a></aside></div>
             <div class="guide-path" id="guide-ai"><ol class="guide-steps" aria-label="Inspect AI content steps"><li><span class="guide-number" aria-hidden="true">01</span><div><h3>Choose the matching detector</h3><p>Paste a passage in Text, or open Image, Video or Audio for the file you want to inspect.</p></div></li><li><span class="guide-number" aria-hidden="true">02</span><div><h3>Inspect the strongest signals</h3><p>Compare highlighted passages, image attention, sampled video frames or audio edit candidates, depending on the file.</p></div></li><li><span class="guide-number" aria-hidden="true">03</span><div><h3>Interpret the score</h3><p>Read the model explanation and limitations. An inconclusive result means there is too little evidence for a firm call.</p></div></li></ol><aside class="guide-kit"><h3>Choose your detector</h3><a class="kit-item" href="#ai/text"><i data-icon="text"></i><div><strong>Text</strong><small>Writing patterns and reference overlap.</small></div><i data-icon="arrow-up"></i></a><a class="kit-item" href="#ai/image"><i data-icon="image"></i><div><strong>Image</strong><small>Generation signals and visual overlays.</small></div><i data-icon="arrow-up"></i></a><a class="kit-item" href="#ai/video"><i data-icon="video"></i><div><strong>Video</strong><small>Sampled frames and candidate edits.</small></div><i data-icon="arrow-up"></i></a><a class="kit-item" href="#ai/audio"><i data-icon="audio"></i><div><strong>Audio</strong><small>Synthetic speech and edit intervals.</small></div><i data-icon="arrow-up"></i></a></aside></div>
-            <div class="guide-foot"><span data-icon="layers"></span><div><strong>Inside your report</strong><p>Explore 12 findings, ask a follow-up question or download the results.</p></div><a class="text-link" href="#models">View model benchmarks <span data-icon="arrow-up"></span></a></div>
+            <div class="guide-foot"><span data-icon="layers"></span><div><strong>Inside your report</strong><p>Review the evidence, model signals and reasoning behind each result.</p></div><a class="text-link" href="#models">View model benchmarks <span data-icon="arrow-up"></span></a></div>
           </div>
         </section>
       </div>
@@ -87,17 +101,26 @@
             <div><h1 id="detector-title"></h1><p id="detector-description"></p></div>
           </div>
           <nav id="detector-tabs" aria-label="AI detector categories" hidden></nav>
+          <details id="history-menu">
+            <summary title="Recent reports" aria-label="Recent reports"><span data-icon="history"></span></summary>
+            <aside id="recent-reports" class="recent-reports" aria-label="Recent detector reports"></aside>
+          </details>
         </header>
         <form class="surface composer" id="analysis-form" aria-labelledby="detector-title">
+          <fieldset id="news-options" hidden>
+            <legend>What should we verify?</legend>
+            <label><input type="checkbox" value="text">Text</label>
+            <label><input type="checkbox" value="url">URL</label>
+            <label><input type="checkbox" value="attachment">Attachment</label>
+          </fieldset>
           <div id="input-tabs" class="segmented input-tabs" aria-label="Input type"></div>
           <div id="input-fields"></div>
-          <label id="live-row" class="check-row"><input type="checkbox" id="live"><span><strong>Look up related reporting</strong><small>Sends a short search query to public evidence providers.</small></span></label>
+          <label id="live-row" class="check-row"><input type="checkbox" id="live"><span><strong>Search published sources</strong><small>Sends claims, including extracted speech and screen text, to public search providers. <span id="review-notice" hidden>Ollama reviews eligible passages on the local server.</span></small></span></label>
           <button class="button primary run-button" id="run" type="submit"><span data-icon="scan"></span> Analyze content <span data-icon="arrow"></span></button>
           <p id="analysis-error" class="status" role="alert" hidden></p>
         </form>
-        <aside id="recent-reports" class="recent-reports" aria-label="Recent detector reports"></aside>
+        <div id="result" aria-live="polite" aria-busy="false"></div>
       </div>
-      <div id="result" aria-live="polite" aria-busy="false"></div>
     </section>
     <section class="shell auth-workspace" id="auth-view" hidden>
       <div class="auth-intro"><img src="/static/claimven-192.png" alt="" width="48" height="48"><h1 id="auth-heading"></h1><p id="auth-blurb"></p><div class="auth-illustration" aria-hidden="true"><span data-icon="news"></span><span data-icon="lock"></span></div><a class="text-link" href="#home">Back to ClaimVen</a></div>

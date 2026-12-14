@@ -1,37 +1,19 @@
-import { findingsBoard } from './findings.js?v=9';
+import { newsBoard } from './news.js?v=13';
+import { findingsBoard } from './findings.js?v=13';
 import { $, esc, icon, safeLink, toast } from './dom.js';
 
 const percent = value => Number.isFinite(value) ? new Intl.NumberFormat(undefined,{style:'percent',maximumFractionDigits:1}).format(value) : '—';
 const second = value => Number(value).toFixed(2) + ' s';
 const section = (title, content, extra = '') => '<section class="report-section ' + extra + '"><h3>' + title + '</h3>' + content + '</section>';
-const button = (label, action, symbol) => '<button type="button" class="button secondary" data-report-action="' + action + '">' + icon(symbol) + esc(label) + '</button>';
-
-function meter(signal, envelope) {
-  const p = signal.probability;
-  const coverage = envelope?.coverage;
-  const revision = envelope?.signals?.[0]?.revision;
-  const scope = Number.isFinite(coverage?.fraction)
-    ? '<p>Examined ' + esc(Number(coverage.inspected.toFixed(2))) + ' of ' +
-      esc(Number(coverage.total.toFixed(2))) + ' ' + esc(coverage.unit) + ' · ' + percent(coverage.fraction) + '</p>' : '';
-  return '<article class="metric"><div class="metric-head"><strong>' + esc(signal.name) + '</strong><span>' +
-    percent(p) + '</span></div>' + (Number.isFinite(p) ? '<meter min="0" max="1" optimum="1" value="' +
-    p + '" aria-label="' + esc(signal.name) + ' model score"></meter>' : '') + '<p><strong>' +
-    esc(Number.isFinite(p) ? 'Experimental score' : signal.verdict) + '.</strong> ' + esc(signal.explanation) + '</p>' + scope +
-    (revision ? '<small>Model revision · ' + esc(revision.slice(0,12)) + '</small>' : '') +
-    (signal.influential_terms?.length ? '<details><summary>Words influencing this score</summary><p>' +
-      signal.influential_terms.map(term => '<mark>' + esc(term) + '</mark>').join(' ') +
-      '</p><small>Largest positive word-feature contributions in this passage.</small></details>' : '') + '</article>';
-}
-
 function snippet(text, highlighted) {
   return highlighted ? '<mark>' + esc(text) + '</mark>' : esc(text);
 }
 function textDetails(report) {
   const passages = report.signals.find(signal => signal.id === 'ai_text')?.passages || [];
-  const overlaps = report.plagiarism;
+  const overlaps = report.mode==='all' ? report.plagiarism : null;
   let result = '';
   if (passages.length) {
-    result += section('Passage model signals', '<p>Passages are scored independently. A highlight indicates a higher model score for that passage.</p>' +
+    result += section('Inspected content', '<p>Passages are scored independently. A highlight indicates a higher model score for that passage.</p>' +
       passages.map(item => '<article class="evidence-card"><strong>' + percent(item.probability) +
         '</strong><p>' + snippet(item.text, item.probability >= .65) + '</p></article>').join(''));
   }
@@ -42,6 +24,7 @@ function textDetails(report) {
         overlaps.matches.map(item => '<article class="evidence-card"><strong>' + esc(item.title) +
           ' · ' + esc(item.matching_shingles) + ' matching sequences</strong><p>' + snippet(item.excerpt,true) + '</p></article>').join(''));
   }
+  if (!result && report.mode === 'text') return section('Inspected content','<p>'+esc(report.title)+'</p>');
   return result;
 }
 
@@ -59,8 +42,9 @@ export function imageChecks(report) {
   const fields = [];
   const add = (title, text) => fields.push('<article class="evidence-card"><strong>' + esc(title) +
     '</strong><p>' + esc(text) + '</p></article>');
-  add('File details', m.format + ' · ' + m.width + ' × ' + m.height + ' px · EXIF ' + m.exif +
-    (m.camera_tag ? ' · Camera tag present' : '') + (m.software_tag ? ' · Software tag present' : ''));
+  add('Format', m.format || 'Unknown');
+  add('Dimensions', m.width + ' × ' + m.height + ' px');
+  add('EXIF metadata', m.exif + (m.camera_tag ? ' · Camera tag present' : '') + (m.software_tag ? ' · Software tag present' : ''));
   if (m.ai_disclosure) add('AI disclosure', 'XMP AIGC label 1' + (m.ai_disclosure.producer==='OnePlus'?' · OnePlus':'') +
     ' · Declares generated or synthesized content. This metadata is unverified.');
   const status = {no_embedded_manifest:'No embedded credentials found.',remote_manifest_unchecked:'Remote credentials were not retrieved.',
@@ -71,7 +55,7 @@ export function imageChecks(report) {
   const local = {exact:'Exact file match in the local index.', similar:'Possible visual match. Check the linked source.',
     no_match:'No match in the limited local index.'};
   const web = {matches:'Web matches available below.',no_match:'No matching pages returned.',unavailable:'Web search unavailable.'};
-  add('Source search', (local[report.visual_lookup] || 'Local index unavailable.') +
+  if (['news','all'].includes(report.mode)) add('Source search', (local[report.visual_lookup] || 'Local index unavailable.') +
     (report.web_lookup ? ' ' + web[report.web_lookup] : ''));
   const r = report.image_research;
   if (r) {
@@ -80,9 +64,9 @@ export function imageChecks(report) {
       (outcome[r.verdict] || 'Inconclusive') + ' · Model score ' + (Number.isFinite(r.model_score) ? r.model_score.toFixed(3) : '—') +
       '. Experimental comparison only. This score does not establish authenticity.' : 'Comparison unavailable.');
   }
-  if (report.caption_check) add('Caption check', report.caption_check.requested ?
+  if (['news','all'].includes(report.mode) && report.caption_check) add('Caption check', report.caption_check.requested ?
     report.caption_check.scope : 'Live lookup was off. The caption was not verified.');
-  return section('Image evidence', '<div class="image-facts">' + fields.join('') +
+  return section('Image details', '<div class="image-facts">' + fields.join('') +
     '</div><small>Missing metadata or credentials cannot prove that an image is fake.</small>');
 }
 
@@ -95,9 +79,9 @@ function imageDetails(report, preview) {
   if (!original && !overlays.length) return imageChecks(report);
   const context = report.vision?.note || report.vision?.subject ? '<p><strong>' + esc(report.vision.subject ? 'Possible subject · ' + report.vision.subject : 'Subject uncertain') +
     '</strong> ' + esc(report.vision.note) + '</p>' : '';
-  return imageChecks(report) + section('Image inspection', context + (original ? '<figure>' + original + '<figcaption>Original submission</figcaption></figure>' : '') +
+  return section('Inspected content', (original ? '<button type="button" class="open-original" aria-label="Expand submitted image"><img class="inspected-image" alt="Submitted image" src="'+esc(preview)+'"><span>'+icon('arrow-up')+' Expand</span></button>' : '') + context +
     overlays.map(([label, image, note]) => '<details><summary>' + label + '</summary><figure><img loading="lazy" src="' + image + '" alt="' + label +
-      '"><figcaption>' + esc(note) + '</figcaption></figure></details>').join(''), 'media-result');
+      '"><figcaption>' + esc(note) + '</figcaption></figure></details>').join(''), 'media-result') + imageChecks(report);
 }
 
 function timestampButtons(items, media) {
@@ -112,6 +96,8 @@ function timestampButtons(items, media) {
 function videoDetails(report, preview) {
   const deepfake = report.signals.find(item => item.id === 'video');
   const edits = report.signals.find(item => item.id === 'video_edits');
+  const generated = report.signals.find(s=>s.id==='video_generation' && s.frame_scores?.length);
+  const track = report.signals.find(s=>s.id==='audio' && s.windows?.length);
   if (deepfake?.frame_scores?.length) {
     const samples = deepfake.frame_scores.map((value,index) => {
       const t = deepfake.sampled_seconds[index];
@@ -120,12 +106,15 @@ function videoDetails(report, preview) {
       return '<div class="video-sample">' + time + '<meter min="0" max="1" value="'+Number(value)+
         '" aria-label="Generation score at '+second(t)+'"></meter><strong>'+percent(value)+'</strong></div>';
     }).join('');
-    return section('Video review', previewMarkup('video',preview) +
+    return section('Inspected content', previewMarkup('video',preview) +
       '<p>'+(preview?'Select a timestamp to inspect the frame. ':'')+
       'Each bar shows the generation score for the center of one frame.</p>' + samples +
       '<p>Model · <a href="https://huggingface.co/nakas/gpttrace-video-v8" target="_blank" rel="noopener noreferrer">GPTTrace v8 by nakas</a> · CC BY-SA 4.0</p>', 'media-result');
   }
-  return section('Video review', previewMarkup('video',preview) +
+  return section('Inspected content', previewMarkup('video',preview) +
+    (generated ? '<h4>Visual generation samples</h4>' + timestampButtons(generated.sampled_seconds,preview) +
+      '<small>GPTTrace v8 by nakas · CC BY-SA 4.0</small>' : '') +
+    (track ? '<h4>Voice samples</h4>' + timestampButtons(track.windows.map(w=>[w.start_seconds,w.end_seconds]),preview) : '') +
     (edits?.candidate_seconds ? '<p>Candidate frame deletions</p>' + timestampButtons(edits.candidate_seconds,preview) : '') +
     (deepfake?.sampled_seconds?.length ? '<details><summary>Sampled frames and scene changes</summary>' +
       timestampButtons(deepfake.sampled_seconds,preview) +
@@ -139,7 +128,7 @@ function audioDetails(report, preview) {
   const audio = report.signals.find(item => item.id === 'audio');
   const edits = report.signals.find(item => item.id === 'audio_edits');
   const wave = audio?.waveform || [];
-  return section('Audio review', previewMarkup('audio',preview) +
+  return section('Inspected content', previewMarkup('audio',preview) +
     (wave.length ? '<div class="wave" aria-hidden="true">' + wave.map(value => '<i style="--peak:' +
       Math.max(5,Math.min(100, Number(value)*100)) + '%"></i>').join('') +
       '</div><label class="wave-inspector">Inspect waveform<input type="range" min="0" max="' + (wave.length-1) +
@@ -186,93 +175,15 @@ function evidenceDetails(report) {
       'No relevant source excerpts were found.') + '</p>'));
 }
 
-function chatDetails(generative) {
-  return section('Ask about this report', '<p>' + (generative ?
-    'Ask the local AI assistant about signals, sources, or uncertainties.' :
-    'Ask about a score, a source, or the limitations. Answers quote relevant details from this report.') +
-    '</p><div class="chat-log" role="log" aria-label="Assistant messages"></div>' +
-    '<form class="chat-form"><label><span class="visually-hidden">Follow-up question</span>' +
-    '<input name="question" required minlength="2" maxlength="700" placeholder="What do the scores mean?"></label>' +
-    '<button class="button primary" type="submit">Ask ' + icon('arrow') + '</button></form>');
-}
-
-function compactContext(report) {
-  const entries = ['Summary: ' + report.summary, 'Limitations: ' + (report.limitations || []).join(' ')];
-  if (report.image_metadata) {
-    entries.push('Image metadata: EXIF ' + report.image_metadata.exif + '. Credentials: ' + report.provenance?.status);
-    for (const item of report.evidence?.items || [])
-      if (['perceptual_hash','web_detection'].includes(item.match_method))
-        entries.push('Possible source, origin unverified: ' + item.url);
-  }
-  for (const item of report.signals) {
-    entries.push(item.name + ': ' + item.explanation + ' Model score: ' + percent(item.probability));
-    if (item.windows?.length && item.id==='audio') entries.push('Voice sample timestamps and scores: '+
-      item.windows.map(w=>second(w.start_seconds)+'–'+second(w.end_seconds)+' '+(percent(w.probability)||'unscored')).join(', '));
-    if (item.frame_scores?.length) entries.push('Video frame scores and timestamps: ' +
-      item.frame_scores.map((score,i)=> second(item.sampled_seconds[i])+' = '+percent(score)).join(', '));
-    if (item.frame_scores?.length && !report.media_reference)
-      entries.push('Video source: No exact match in the local publisher catalog. The source remains unknown.');
-  }
-  for (const claim of report.evidence?.claims || [])
-    entries.push('Claim assessment: ' + claim.claim + ' — ' + claim.verdict);
-  for (const item of (report.evidence?.items || []).filter(i=>i.quote_verified || i.verified_rating || i.match_method==='sha256').slice(0,6))
-    entries.push('Evidence: ' + item.title + ' — ' + (item.verified_rating || item.passage || '') + ' ' + item.url);
-  if (report.plagiarism?.overlap_pct != null) entries.push('Reference overlap: ' + report.plagiarism.overlap_pct + '%.');
-  return entries.slice(0,18).map(item => item.slice(0,600));
-}
-function bindChat(container, report, api) {
-  const chat = container.querySelector('.chat-form');
-  const log = container.querySelector('.chat-log');
-  function message(text, mine = false) {
-    const entry = document.createElement('p');
-    entry.className = 'chat-line' + (mine ? ' mine' : '');
-    entry.textContent = text;
-    log.append(entry);
-    log.scrollTop = log.scrollHeight;
-    return entry;
-  }
-  chat.addEventListener('submit',async event => {
-    event.preventDefault();
-    const input = chat.elements.question;
-    const question = input.value.trim();
-    if (question.length < 2 || event.submitter.disabled) return;
-    event.submitter.disabled = true;
-    input.value = '';
-    message(question,true);
-    const answer = message('Reviewing the report…');
-    try {
-      const result = await api('/assistant',{method:'POST', headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({question, ...(report.saved === false ? {context:compactContext(report)} : {report_id:report.id})})});
-      answer.textContent = result.answer;
-    } catch (error) { answer.textContent = error.message; }
-    finally { event.submitter.disabled = false; log.scrollTop = log.scrollHeight; }
-  });
-}
-
-function download(report) {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'claimven-' + report.id + '.json';
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url),1000);
-}
-
 export function renderReport(container, report, options) {
   const type = report.input_kind || (['image','video','audio'].includes(report.mode) ? report.mode : 'text');
   const visual = {image:imageDetails, video:videoDetails, audio:audioDetails, text:textDetails}[type] || textDetails;
-  const includeEvidence = ['news','all'].includes(report.mode) || report.evidence?.items?.length || report.caption_check?.requested;
-  container.innerHTML = '<article class="surface report dashboard-report">'+findingsBoard(report,options.preview)+
+  const includeEvidence = ['news','all'].includes(report.mode);
+  container.innerHTML = '<article class="surface report dashboard-report">'+(includeEvidence ? newsBoard(report) : findingsBoard(report))+
     (report.save_warning ? '<p role="status" class="status">'+esc(report.save_warning)+'</p>' : '')+
-    '<div class="report-actions"><p class="report-meta">'+esc(report.title)+'</p><div class="report-tools">'+button('Download JSON','download','download')+
-    (report.saved === false ? '' : button('Copy private link','copy','link'))+'</div></div>'+
-    section('Detector scores','<p>Experimental scores show patterns learned from training examples. They cannot establish authenticity.</p><div class="metric-list">' +
-      report.signals.map((s,i)=>meter(s, report.evidence_envelopes?.[i])).join('') + '</div>') +
-    visual(report,options.preview) + (includeEvidence ? evidenceDetails(report) : '') +
-    chatDetails(options.generative) + section('Interpretation','<p>' + esc(report.fusion?.note) + '</p>' +
-      '<ul>' + (report.limitations || []).map(text => '<li>' + esc(text) + '</li>').join('') + '</ul>') + '</article>';
-  container.querySelector('[data-report-action=download]').onclick = () => download(report);
-  const expand = container.querySelector('.expand-image');
+    (includeEvidence && !report.news_inputs ? evidenceDetails(report) : '') +
+    visual(report,options.preview) + '</article>';
+  const expand = container.querySelector('.open-original');
   if (expand) expand.onclick = () => {
     const viewer = document.createElement('dialog');
     viewer.className = 'report-image-viewer';
@@ -287,23 +198,6 @@ export function renderReport(container, report, options) {
     container.append(viewer);
     viewer.addEventListener('close',() => { viewer.remove(); expand.focus(); },{once:true});
     viewer.showModal();
-  };
-  const supporting = container.querySelector('.metric-list').closest('section');
-  supporting.tabIndex = -1;
-  container.querySelector('.inspect-signals').onclick = () => {
-    supporting.focus({preventScroll:true});
-    supporting.scrollIntoView({block:'start'});
-  };
-  const classButtons = container.querySelectorAll('[data-class-name]');
-  for (const item of classButtons) item.onclick = () => {
-    for (const other of classButtons) other.setAttribute('aria-pressed',String(item === other));
-    container.querySelector('.class-readout').textContent = item.dataset.className + ' received ' +
-      item.dataset.classScore + ' of the binary model probability. The two classes sum to 100%.';
-  };
-  const copy = container.querySelector('[data-report-action=copy]');
-  if (copy) copy.onclick = async () => {
-    try { await navigator.clipboard.writeText(location.origin + '/#report/' + report.id); toast('Private report link copied.'); }
-    catch { toast('Clipboard unavailable. Download the JSON report to share it.'); }
   };
   const player = container.querySelector('.media-player');
   const waveControl = container.querySelector('.wave-inspector input');
@@ -337,5 +231,5 @@ export function renderReport(container, report, options) {
       catch { toast('Wait for the browser to load the media before seeking.'); }
     };
   });
-  bindChat(container,report,options.api);
+
 }

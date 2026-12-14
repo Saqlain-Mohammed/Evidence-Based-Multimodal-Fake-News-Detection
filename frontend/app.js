@@ -1,8 +1,8 @@
 import './optics.js';
-import { reportPreview } from './findings.js?v=9';
+import { reportPreview } from './findings.js?v=13';
 import { $, esc, icon, icons, renderStatus, safeLink, toast } from './dom.js';
 import { auth, initAccount, renderAuthPage } from './account.js';
-import { renderReport } from './reports.js?v=9';
+import { renderReport } from './reports.js?v=13';
 
 import { submitFile } from './uploads.js';
 
@@ -14,9 +14,9 @@ const uploadLimit = () => active === 'news' ? Math.max(auth.config.upload_limit_
   auth.config.ai_upload_limit_bytes || 20_000_000;
 const uploadLabel = () => uploadLimit() === 30 * 1024 * 1024 ? '30 MB' : (uploadLimit()/1_000_000) + ' MB';
 const detectors = {
-  news: { name:'News Detector', icon:'news', description:'Compare claims with related reporting.',
-    tabs:['Paste text','Article URL','Upload file','Dropbox'], accept:[docs,images,videos,audio].join(','), formats:'Text, image, video, or audio · Up to 30 MB' },
-  text: { name:'Text Detector', icon:'text', description:'Check for AI writing signals and overlap with a reference.',
+  news: { name:'News Detector', icon:'news', description:'Combine a claim, article and media in one fact check.',
+    tabs:['Upload file','Dropbox'], accept:[docs,images,videos,audio].join(','), formats:'Text, image, video, or audio · Up to 30 MB' },
+  text: { name:'Text Detector', icon:'text', description:'Check writing for patterns associated with AI generation.',
     tabs:['Paste text','Upload file'], accept:docs, formats:'TXT, Markdown, PDF, or DOCX · Up to 30 MB' },
   image: { name:'Image Detector', icon:'image', description:'Check an image for signs of AI generation.',
     tabs:['Upload file'], accept:images, formats:'PNG, JPG, or WEBP · Up to 30 MB' },
@@ -33,7 +33,7 @@ let initiated = false;
 
 function stateFor(key) {
   if (!states.has(key)) states.set(key, {
-    tab:detectors[key].tabs[0], text:'', url:'', reference:'', live:auth.settings.live_evidence,
+    tab:detectors[key].tabs[0], text:'', url:'', inputs:{text:true,url:false,attachment:false}, live:auth.settings.live_evidence,
     files:[], dropbox:null, report:null, preview:null, results:[], request:null, error:'',
   });
   return states.get(key);
@@ -67,7 +67,7 @@ function displayResult(state) {
   const result = $('result');
   result.setAttribute('aria-busy', String(!!state.request));
   if (state.request) {
-    result.innerHTML = '<section class="surface empty"><span class="spinner" aria-hidden="true"></span><h2>Running analysis</h2><p>Media decoding and live evidence searches can take a moment.</p><button type="button" class="button secondary" id="stop-analysis">Cancel</button></section>';
+    result.innerHTML = '<section class="surface empty"><span class="spinner" aria-hidden="true"></span><h2>Running analysis</h2><p>' + (active==='news'?'Extracting claims and comparing available evidence.':'Checking the submitted content for AI patterns.') + '</p><button type="button" class="button secondary" id="stop-analysis">Cancel</button></section>';
     $('stop-analysis').onclick = () => {
       state.request.abort();
       state.request = null;
@@ -97,17 +97,22 @@ function displayResult(state) {
       result.prepend(chooser);
     }
   } else {
-    result.innerHTML = reportPreview();
+    result.innerHTML = reportPreview(active);
   }
 }
 function updateAnalyze(state) {
   $('run').disabled = !!state.request || !initiated;
-  $('run').innerHTML = icon('scan') + (state.request ? ' Analyzing… ' : ' Analyze content ') + icon('arrow');
+  $('run').innerHTML = icon('scan') + (state.request ? ' Analyzing… ' : active === 'news' ? (state.live ? ' Verify with sources ' : ' Analyze locally ') : ' Analyze content ') + icon('arrow');
   renderStatus($('analysis-error'), state.error);
 }
 function pickFiles(selection, state, info) {
   const files = [...selection];
   if (!files.length) return;
+  if (active === 'news' && files.length > 1) {
+    state.error = 'Choose one file to combine with your claim and link.';
+    updateAnalyze(state);
+    return;
+  }
   if (files.length > 8) {
     state.error = 'Choose up to eight files per submission.';
     updateAnalyze(state);
@@ -163,25 +168,21 @@ function renderInputs() {
   const info = detectors[active];
   const state = stateFor(active);
   const host = $('input-fields');
-  $('input-tabs').hidden = info.tabs.length < 2;
+  $('news-options').hidden = active !== 'news';
+  for (const box of $('news-options').elements) box.checked = state.inputs[box.value];
+  $('input-tabs').hidden = info.tabs.length < 2 || (active === 'news' && (!state.inputs.attachment || !auth.config.dropbox_key));
   $('input-tabs').innerHTML = info.tabs.map(tab => '<button type="button" data-input-tab="' +
     esc(tab) + '" aria-pressed="' + (state.tab === tab) + '">' + icon(({'Paste text':'text','Article URL':'link','Upload file':'upload','Dropbox':'box'})[tab] || 'text') + tab + '</button>').join('');
   const importUnavailable = state.tab === 'Dropbox' && !auth.config.dropbox_key;
   let html = '';
   if (state.tab === 'Paste text') {
-    html = '<label class="field">Paste your ' + (active === 'news' ? 'claim or article' : 'text') +
-      '<textarea name="text" maxlength="50000" rows="7" required placeholder="Enter the text you want to examine">' +
-      esc(state.text) + '</textarea></label><p class="small">' +
-      (active === 'news' ? 'The article-pattern model needs at least 80 words. Short claims can still be used for evidence lookup.' :
-        'The AI text model needs at least 20 words.') + '</p>';
-  } else if (state.tab === 'Article URL') {
-    html = '<label class="field">Public URL<input type="url" name="url" required maxlength="4096" placeholder="https://example.com/article" value="' +
-      esc(state.url) + '"><small>Use a public article, document, or supported media link.</small></label>';
+    html = '<label class="field">Paste your text<textarea name="text" maxlength="50000" rows="7" required placeholder="Enter the text you want to examine">' +
+      esc(state.text) + '</textarea></label><p class="small">The AI text model needs at least 20 words.</p>';
   } else if (state.tab === 'Upload file') {
     html = '<label class="drop-zone"><span class="upload-icon">' + icon('upload') + '</span>' +
-      '<span class="upload-copy"><strong>' + (state.files.length ? 'Choose other files' : 'Choose or drop files') +
+      '<span class="upload-copy"><strong>' + (active === 'news' ? (state.files.length ? 'Replace attachment' : 'Attach a video, recording, image or document') : state.files.length ? 'Choose other files' : 'Choose or drop files') +
       '</strong><small id="upload-rules">' + esc(info.formats.replace('30 MB',uploadLabel())) +
-      ' each</small></span><input type="file" multiple name="file" accept="' +
+      (active === 'news' ? '' : ' each') + '</small></span><input type="file" '+(active === 'news'?'':'multiple ')+'name="file" accept="' +
       esc(info.accept) + '" aria-label="Choose files" aria-describedby="upload-rules"></label>';
   } else if (auth.config.dropbox_key) {
     html = '<button type="button" id="choose-dropbox" class="button secondary">' + icon('download') + ' Choose from Dropbox</button>' +
@@ -191,17 +192,15 @@ function renderInputs() {
       '<p>Upload a local copy of your file to continue.</p></div>' +
       '<button type="button" class="button secondary" id="local-upload">Upload file</button></div>';
   }
-  if (!importUnavailable && ['news','image'].includes(active) && ['Upload file','Dropbox'].includes(state.tab))
-    html += '<details ' + (state.text ? 'open' : '') + '><summary>Add context</summary>' +
-      '<label class="field">Article text or caption<textarea name="text" rows="3" maxlength="50000">' +
-      esc(state.text) + '</textarea></label></details>';
-  if (!importUnavailable && ['news','text'].includes(active))
-    html += '<details ' + (state.reference ? 'open' : '') + '><summary>' +
-      (active === 'text' ? 'Check overlap with a reference' : 'Add a comparison reference') +
-      '</summary><label class="field">Reference text<textarea name="reference" maxlength="100000" rows="4">' +
-      esc(state.reference) + '</textarea><small>Comparison is limited to the reference you supply.</small></label></details>';
-  if (active === 'image' && auth.config.image_web_search && auth.token)
-    html += '<label class="check-row"><input type="checkbox" id="image-web-search"><span><strong>Search for matching images online</strong><small>Send a resized copy of each selected image without metadata to Google Cloud Vision for this analysis.</small></span></label>';
+  if (active === 'news') {
+    if (!state.inputs.attachment) html = '';
+    const fields = [];
+    if (state.inputs.text) fields.push('<label class="field">Claim or article<textarea name="text" rows="5" maxlength="50000" placeholder="Paste a claim or describe what the media shows">'+esc(state.text)+'</textarea></label>');
+    if (state.inputs.url) fields.push('<label class="field">'+(state.inputs.attachment?'Article URL':'Article or media URL')+'<input type="url" maxlength="4096" name="url" placeholder="https://example.com/article" value="'+esc(state.url)+'"></label>');
+    html = fields.join('') + html;
+    if (state.inputs.attachment && auth.config.image_web_search && auth.token && images.split(',').some(ext=>state.files[0]?.name.toLowerCase().endsWith(ext)) && state.tab==='Upload file')
+      html += '<label class="check-row"><input type="checkbox" id="image-web-search"><span>Check visual matches<small>Send a resized copy without metadata to Google Cloud Vision.</small></span></label>';
+  }
   if (active === 'video' && auth.config.video_generation) {
     html = '<label class="field">What should we check?<select id="video-check">' +
       '<option value="generation">AI-generated video</option>' +
@@ -236,10 +235,17 @@ function renderInputs() {
   $('local-upload')?.addEventListener('click', () => {
     $('input-tabs').querySelector('[data-input-tab="Upload file"]').click();
   });
-  $('live-row').hidden = !['news','image'].includes(active) || importUnavailable;
+  $('live-row').hidden = active !== 'news' || importUnavailable;
   $('live').checked = state.live;
+  $('review-notice').hidden = !auth.config.news_ai_review;
+  $('review-notice').textContent = auth.config.news_ai_provider === 'ollama'
+    ? 'Ollama reviews eligible passages on the local server.'
+    : 'Live search also sends claims and retrieved passages to OpenAI for review.';
   host.querySelectorAll('input[type=url],textarea').forEach(input => {
-    input.addEventListener('input', () => { state[input.name] = input.value; });
+    input.addEventListener('input', () => {
+      state[input.name] = input.value;
+      if (state.error) { state.error = ''; updateAnalyze(state); }
+    });
   });
   const fileInput = host.querySelector('input[type=file]');
   if (fileInput) {
@@ -314,7 +320,25 @@ async function refreshRecent(key) {
     output.innerHTML = items.length ? items.map(row => '<a href="#report/' + esc(row.id) + '">' + esc(row.title) + '</a>').join('') : 'No reports yet.';
   } catch (error) { output.textContent = error.message; }
 }
+const historyMenu = $('history-menu');
+document.addEventListener('click', event => {
+  if (!historyMenu.contains(event.target) || event.target.closest('a')) historyMenu.open = false;
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && historyMenu.open) {
+    historyMenu.open = false;
+    historyMenu.querySelector('summary').focus();
+  }
+});
+$('news-options').addEventListener('change', ({target}) => {
+  const state = stateFor('news');
+  state.inputs[target.value] = target.checked;
+  state.error = '';
+  renderInputs();
+  updateAnalyze(state);
+});
 function renderDetector(key) {
+  historyMenu.open = false;
   refreshRecent(key);
   active = key;
   const info = detectors[key];
@@ -342,24 +366,37 @@ $('input-tabs').addEventListener('click', event => {
   updateAnalyze(state);
   $('input-tabs').querySelector('[aria-pressed=true]')?.focus();
 });
-$('live').addEventListener('change', () => { stateFor(active).live = $('live').checked; });
+$('live').addEventListener('change', () => { stateFor(active).live = $('live').checked; updateAnalyze(stateFor(active)); });
 $('analysis-form').addEventListener('submit', async event => {
   event.preventDefault();
   if (!auth.ready || (!auth.allowed && !auth.config.guest_analysis)) { auth.open(); return; }
   const key = active;
   const state = stateFor(key);
   if (state.request) return;
-  const selectedFiles = state.tab === 'Upload file' ? state.files : [];
+  const attach = key !== 'news' || state.inputs.attachment;
+  const selectedFiles = attach && state.tab === 'Upload file' ? state.files : [];
   if (!auth.allowed && selectedFiles.some(file => file.size > auth.config.upload_limit_bytes)) {
     state.error = 'Sign in to upload files larger than 4 MB.';
     updateAnalyze(state);
     auth.open();
     return;
   }
-  const dropbox = state.tab === 'Dropbox' ? state.dropbox : null;
-  const text = state.tab !== 'Article URL' ? state.text.trim() : '';
-  const url = state.tab === 'Article URL' ? state.url.trim() : '';
-  if ((state.tab === 'Upload file' && !selectedFiles.length) || (state.tab === 'Dropbox' && !dropbox) ||
+  const dropbox = attach && state.tab === 'Dropbox' ? state.dropbox : null;
+  const text = key !== 'news' || state.inputs.text ? state.text.trim() : '';
+  const url = key === 'news' && state.inputs.url ? state.url.trim() : '';
+  if (key === 'news') {
+    const errors = [];
+    if (!Object.values(state.inputs).some(Boolean)) errors.push('Select Text, URL or Attachment.');
+    if (state.inputs.text && !text) errors.push('Enter a claim or article.');
+    if (state.inputs.url && !/^https?:\/\/\S+$/i.test(url)) errors.push('Enter an HTTP or HTTPS link.');
+    if (attach && !selectedFiles.length && !dropbox) errors.push('Choose an attachment.');
+    if (errors.length) {
+      state.error = errors.join(' ');
+      updateAnalyze(state);
+      return;
+    }
+  }
+  if ((key !== 'news' && state.tab === 'Upload file' && !selectedFiles.length) ||
       (!selectedFiles.length && !dropbox && !text && !url)) {
     state.error = 'Add content with the selected input method before starting.';
     updateAnalyze(state);
@@ -369,11 +406,10 @@ $('analysis-form').addEventListener('submit', async event => {
   form.set('mode', key);
   if (key === 'audio' && auth.config.voice_generation) form.set('audio_check',state.audioCheck || 'voice');
   if (key === 'video' && auth.config.video_generation) form.set('video_check',state.videoCheck || 'generation');
-  form.set('text', (['text','news','image'].includes(key) ? text : ''));
-  form.set('url', url);
-  form.set('reference_text', state.reference);
-  form.set('live_evidence', String(['news','image'].includes(key) && state.live));
-  if (key === 'image' && $('image-web-search')?.checked) {
+  if ((key === 'news' && state.inputs.text) || (key === 'text' && state.tab === 'Paste text')) form.set('text',text);
+  if (url) form.set('url',url);
+  form.set('live_evidence', String(key==='news' && state.live));
+  if (key === 'news' && $('image-web-search')?.checked) {
     form.set('image_web_search','true');
     $('image-web-search').checked = false;
   }
@@ -392,7 +428,7 @@ $('analysis-form').addEventListener('submit', async event => {
   try {
     const failures = [];
     for (const file of (selectedFiles.length ? selectedFiles : [null])) {
-      const deadline = setTimeout(() => controller.abort('deadline'),180000);
+      const deadline = setTimeout(() => controller.abort('deadline'),key==='news' && state.live ? 300000 : 180000);
       try {
         const progress = value => {
           if (active !== key || screen !== 'detector' || state.request !== controller) return;
@@ -433,7 +469,7 @@ $('analysis-form').addEventListener('submit', async event => {
           const heading = $('result').querySelector('.report h2');
           heading.tabIndex = -1;
           heading.focus({preventScroll:true});
-          $('result').scrollIntoView({block:'start'});
+          if (matchMedia('(max-width: 840px)').matches || heading.getBoundingClientRect().top < 90) $('result').scrollIntoView({block:'start'});
         }
       }
     } else results.forEach(item => { if (item.preview) URL.revokeObjectURL(item.preview); });
@@ -491,7 +527,7 @@ function renderBenchmarks(data) {
 }
 function renderHistory(rows) {
   if (auth.config.history_available === false) {
-    return empty('Guest analyses are temporary','Download a report before leaving the results page. Hosted history becomes available when account storage is configured.','history');
+    return empty('Guest analyses are temporary','Hosted history becomes available when account storage is configured.','history');
   }
   if (!rows.length) return empty('No saved analyses','Run a detector with history enabled to save a report.','history');
   return rows.map(row => '<article class="resource-row surface"><div><h2>' + esc(row.title) + '</h2><p>' +
@@ -546,7 +582,7 @@ const resources = {
   history:['Analysis history','Open or remove analyses saved in this workspace.'],
   models:['Model benchmarks','Review held-out evaluation results and the limits of each detector.'],
   datasets:['Dataset library','Explore training and evaluation sources.'],
-  report:['Saved analysis','Review the findings and download the analysis report.'],
+  report:['Saved analysis','Review the findings for this submission.'],
 };
 async function renderResource(type,detail,version) {
   const [title, blurb] = resources[type];
@@ -625,7 +661,7 @@ function accountChanged(changed) {
   if (changed || screen === 'resource') route();
   else if (screen === 'detector') {
     const state = stateFor(active);
-    if (!state.report && !state.request) { state.live = auth.settings.live_evidence; $('live').checked = state.live; }
+    if (!state.report && !state.request) { state.live = auth.settings.live_evidence; $('live').checked = state.live; updateAnalyze(state); }
   }
   if (changed) models().catch(() => {});
 }
