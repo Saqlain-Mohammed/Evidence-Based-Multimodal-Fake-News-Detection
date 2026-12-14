@@ -24,14 +24,18 @@ textarea[required] { min-height:170px!important; }
 .upload-icon { width:56px; height:56px; border-radius:18px; }
 .run-button { min-height:54px; border-radius:14px!important; margin-top:16px; }
 .recent-reports { border-radius:16px!important; padding:16px!important; }
-.report-preview { display:none; }
-.dashboard-report .verdict-banner,.dashboard-report .report-mosaic,.dashboard-report .model-row,.dashboard-report .context-row,.dashboard-report .bottom-row { display:grid!important; grid-template-columns:minmax(0,1fr)!important; gap:14px; }
-.dashboard-report .verdict-banner { padding:20px; }
-.dashboard-report .verdict .finding-value { font-size:30px; }
-.quick-take { padding:16px 0 0; border-left:0; border-top:1px solid var(--edge); }
-.dashboard-report .board-card { border-radius:18px; }
-.dashboard-report .image-facts { grid-template-columns:minmax(0,1fr); gap:10px; }
-.dashboard-report .image-facts .evidence-card { padding:14px; }
+#history-menu summary { width:48px;height:48px; }
+#detector-view .intake-heading { flex-basis:calc(100% - 68px); }
+#detector-view #detector-tabs { order:3; }
+#news-options label { min-height:48px; }
+#analysis-form #run { background:var(--ink);color:var(--bg);border-color:var(--ink); }
+#result { scroll-margin-top:12px; }
+#result .report-standby { display:none; }
+.dashboard-report .report-grid { grid-template-columns:minmax(0,1fr); }
+.dashboard-report .analysis-summary { padding:16px;flex-wrap:wrap; }
+.dashboard-report .prediction-dial span { width:76px; }
+.dashboard-report .board-card { border-radius:16px; }
+.dashboard-report .image-facts { grid-template-columns:minmax(0,1fr); }
 .history-filters { display:grid; grid-template-columns:1fr; }
 .resource-heading h1 { font-size:26px; }
 .auth-workspace { display:block; border:0; border-radius:0; }
@@ -82,17 +86,14 @@ function createBridge(origin) {
     });
     window.claimVenBack = () => {
       const dialog = document.querySelector('dialog[open]');
-      if(dialog) { dialog.querySelector('[data-close]')?.click(); return; }
+      if(dialog) {
+        const close = dialog.querySelector('[data-close]');
+        if (close) close.click(); else dialog.close();
+        return;
+      }
+      const menu = document.querySelector('#history-menu[open]');
+      if (menu) { menu.open=false; return; }
       send('back');
-    };
-    const click = HTMLAnchorElement.prototype.click;
-    HTMLAnchorElement.prototype.click = function() {
-      if(!/^claimven-[a-f0-9]{32}\\.json$/.test(this.download) || !this.href.startsWith('blob:')) return click.call(this);
-      const name = this.download;
-      fetch(this.href).then(r => r.blob()).then(async blob => {
-        if(blob.size > 10000000) throw new Error('Report exceeds export size');
-        send('report', {name, payload:await blob.text()});
-      }).catch(() => send('export-error'));
     };
     send('ready');
   })(); true;`;

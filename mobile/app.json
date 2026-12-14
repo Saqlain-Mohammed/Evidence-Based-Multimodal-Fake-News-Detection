@@ -2,7 +2,7 @@
   "expo": {
     "name": "ClaimVen",
     "slug": "claimven",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "scheme": "claimven",
     "userInterfaceStyle": "automatic",
@@ -11,6 +11,7 @@
       "bundleIdentifier": "research.local.veritas"
     },
     "android": {
+      "versionCode": 2,
       "package": "research.local.veritas"
     },
     "plugins": [],

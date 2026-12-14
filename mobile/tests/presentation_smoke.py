@@ -16,6 +16,15 @@ with sync_playwright() as p:
     page.evaluate(bridge)
     assert page.locator('#claimven-native-presentation').count() == 1
     assert not page.locator('.site-header').is_visible()
+    page.locator('#history-menu summary').click()
+    page.locator('#recent-reports').wait_for(state='visible')
+    page.evaluate('window.claimVenBack()')
+    assert not page.is_visible('#recent-reports')
+    page.check('#news-options input[value=url]')
+    page.click('#run')
+    page.locator('#analysis-error').wait_for(state='visible')
+    assert 'HTTPS' in page.inner_text('#analysis-error')
+    page.uncheck('#news-options input[value=url]')
     for route in ['#news','#ai/text','#ai/image','#ai/video','#ai/audio']:
         page.evaluate('(route)=>window.claimVenCommand({type:"navigate",route})',route)
         page.locator('#run').wait_for(state='visible')
