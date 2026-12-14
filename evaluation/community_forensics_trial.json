@@ -1,0 +1,828 @@
+{
+  "model": "OwensLab/commfor-model-384",
+  "revision": "6076002bf0d9dd37537f965ee2f06f826c333b61",
+  "checkpoint_sha256": "b89f36275f3bf5e2b040eee36597a8f19db051bff9a473a9cf7b2466284fb387",
+  "scope": "Previously inspected OpenFake previews; regression only",
+  "seconds": 44.2085879999795,
+  "metrics": {
+    "n": 128,
+    "confusion": [
+      [
+        64,
+        0
+      ],
+      [
+        50,
+        14
+      ]
+    ],
+    "accuracy": 0.609375,
+    "precision": 1.0,
+    "recall": 0.21875,
+    "specificity": 1.0,
+    "false_positive_rate": 0.0,
+    "false_negative_rate": 0.78125,
+    "f1": 0.358974358974359,
+    "roc_auc": 0.878173828125,
+    "average_precision": 0.9008500820333196,
+    "brier": 0.35703001863982253,
+    "ece_10": 0.38323202726751315,
+    "coverage_at_10_90": 0.8984375,
+    "human_flag_rate_at_90": 0.0,
+    "ai_recall_at_90": 0.140625
+  },
+  "diagnostics": {
+    "n": 128,
+    "independent_groups": 128,
+    "accuracy": 0.609375,
+    "accuracy_ci95": [
+      0.5228464818201277,
+      0.6895298089950423
+    ],
+    "interval_method": "wilson",
+    "decisive_coverage": 1.0,
+    "balanced_accuracy": 0.609375,
+    "false_positive_rate": 0.0,
+    "genuine_recall": 1.0,
+    "generated_recall": 0.21875,
+    "gates": {
+      "independent_groups_at_least_1000": false,
+      "genuine_groups_at_least_200": false,
+      "approximately_balanced": true,
+      "accuracy_lower_bound_at_least_85pct": false,
+      "genuine_false_positive_limit": true
+    },
+    "numerical_gates_passed": false,
+    "qualification_status": "requires_independent_holdout_and_subgroup_audit"
+  },
+  "predictions": [
+    {
+      "id": "openfake-37736af4c28269047817cffae189971f",
+      "generator": "z-image-turbo",
+      "label": 1,
+      "score": 0.25028496980667114
+    },
+    {
+      "id": "openfake-108fa3362e96c284a79669ee338cf3c9",
+      "generator": "imagenet",
+      "label": 0,
+      "score": 0.00031820396543480456
+    },
+    {
+      "id": "openfake-6005b6841d2697372f9578a3d7648e1d",
+      "generator": "imagenet",
+      "label": 0,
+      "score": 0.000176354922587052
+    },
+    {
+      "id": "openfake-b28ccb4966e776a90d74084dc0d34e69",
+      "generator": "docci",
+      "label": 0,
+      "score": 5.343264638213441e-05
+    },
+    {
+      "id": "openfake-66da9032742309c0be91fb10c3a8ef3a",
+      "generator": "z-image-turbo",
+      "label": 1,
+      "score": 0.000849689997266978
+    },
+    {
+      "id": "openfake-2e87f899b84a7bfc11ea269e4063ad8e",
+      "generator": "imagenet",
+      "label": 0,
+      "score": 9.422550647286698e-06
+    },
+    {
+      "id": "openfake-6fb49e0a76933e02301b4af4f80d07f9",
+      "generator": "z-image-turbo",
+      "label": 1,
+      "score": 0.03976030275225639
+    },
+    {
+      "id": "openfake-d7dd9baeeb887da7d481ff2d2d852280",
+      "generator": "gpt-image-1.5",
+      "label": 1,
+      "score": 0.03336842358112335
+    },
+    {
+      "id": "openfake-7b32d8ae02ccbe4a13f9a044b5d11cb5",
+      "generator": "imagenet",
+      "label": 0,
+      "score": 1.0642886081768665e-05
+    },
+    {
+      "id": "openfake-29b58c95aa63864488cce75ff83e631d",
+      "generator": "z-image-turbo",
+      "label": 1,
+      "score": 0.11705652624368668
+    },
+    {
+      "id": "openfake-a02f1104aa62a07b807763b14bb56948",
+      "generator": "illustrious",
+      "label": 1,
+      "score": 0.036599937826395035
+    },
+    {
+      "id": "openfake-2e8c5cd648b92c55c72330563e4e3fec",
+      "generator": "flux.2-klein-9b",
+      "label": 1,
+      "score": 0.0024883649311959743
+    },
+    {
+      "id": "openfake-ac7573b9d58f402be2c3c602c8146599",
+      "generator": "z-image-turbo",
+      "label": 1,
+      "score": 0.9992353916168213
+    },
+    {
+      "id": "openfake-bf11231344226732a496056d40794748",
+      "generator": "z-image-turbo",
+      "label": 1,
+      "score": 3.63748476956971e-05
+    },
+    {
+      "id": "openfake-d0c8016851dc007798168a596c7ba252",
+      "generator": "z-image-turbo",
+      "label": 1,
+      "score": 0.5010085105895996
+    },
+    {
+      "id": "openfake-9eab1e8dc728b7d11360c3c538e2a358",
+      "generator": "docci",
+      "label": 0,
+      "score": 0.00022304430603981018
+    },
+    {
+      "id": "openfake-1cb8f51aa17a6e56320cdaf4d36195f7",
+      "generator": "imagenet",
+      "label": 0,
+      "score": 8.35175615065964e-06
+    },
+    {
+      "id": "openfake-ca41834004ca8eeafe4b601ded0f5706",
+      "generator": "z-image-turbo",
+      "label": 1,
+      "score": 0.06909137964248657
+    },
+    {
+      "id": "openfake-38910be1d26483ee5cbda70fde2a3ece",
+      "generator": "gpt-image-1.5",
+      "label": 1,
+      "score": 0.0025990682188421488
+    },
+    {
+      "id": "openfake-beaa1c77ca9f83cb487cb4a2aa70c972",
+      "generator": "imagenet",
+      "label": 0,
+      "score": 2.3312664779950865e-05
+    },
+    {
+      "id": "openfake-3ace04a485bd70743b92f85e68201d4f",
+      "generator": "docci",
+      "label": 0,
+      "score": 0.00018860044656321406
+    },
+    {
+      "id": "openfake-1664ad7e19b6147478998b31404b4ea3",
+      "generator": "gpt-image-1.5",
+      "label": 1,
+      "score": 0.05063566938042641
+    },
+    {
+      "id": "openfake-a261a170388074b9e79b3395f6d5bd07",
+      "generator": "recraft-v3",
+      "label": 1,
+      "score": 0.9667259454727173
+    },
+    {
+      "id": "openfake-c3bc47d4d26d10bef0726a0840ffa124",
+      "generator": "imagenet",
+      "label": 0,
+      "score": 0.02839687280356884
+    },
+    {
+      "id": "openfake-42c7a8292f7e203063063690b4d05111",
+      "generator": "imagenet",
+      "label": 0,
+      "score": 0.0006764649879187346
+    },
+    {
+      "id": "openfake-040e87d9a05753665baf4df82f643f63",
+      "generator": "z-image-turbo",
+      "label": 1,
+      "score": 0.28757214546203613
+    },
+    {
+      "id": "openfake-6caf0407135d29ad5e590366e776f23e",
+      "generator": "midjourney-7",
+      "label": 1,
+      "score": 0.0042129503563046455
+    },
+    {
+      "id": "openfake-e41cfcff9aa2dba195d1cfbe3c0879d2",
+      "generator": "z-image-turbo",
+      "label": 1,
+      "score": 0.4676227569580078
+    },
+    {
+      "id": "openfake-812d5d4895cb5b7a26c8ec472a57e181",
+      "generator": "z-image-turbo",
+      "label": 1,
+      "score": 0.24649350345134735
+    },
+    {
+      "id": "openfake-b6f8a47ce799fa0afe2d2c38cff558d7",
+      "generator": "imagenet",
+      "label": 0,
+      "score": 7.859480319893919e-06
+    },
+    {
+      "id": "openfake-ab9ed9c01e8c8f7ee861838184f105e8",
+      "generator": "veo-3",
+      "label": 1,
+      "score": 0.0008772550499998033
+    },
+    {
+      "id": "openfake-7c602e402891d0070471df9d214894ff",
+      "generator": "imagenet",
+      "label": 0,
+      "score": 0.00018716657359618694
+    },
+    {
+      "id": "openfake-22c1a9912435f5d953dc8c40edd82edd",
+      "generator": "docci",
+      "label": 0,
+      "score": 0.0020629928912967443
+    },
+    {
+      "id": "openfake-5707bc28bd81137d59411b95679facec",
+      "generator": "aurora-20-1-25",
+      "label": 1,
+      "score": 0.00935762282460928
+    },
+    {
+      "id": "openfake-6a5dbd9b2cdbd805cd69c2ab79a87690",
+      "generator": "docci",
+      "label": 0,
+      "score": 0.002090236870571971
+    },
+    {
+      "id": "openfake-83acc504154a3193e68cb4325f3a81c4",
+      "generator": "z-image-turbo",
+      "label": 1,
+      "score": 0.0037504734937101603
+    },
+    {
+      "id": "openfake-770565b0942d931daf0baab337a7542b",
+      "generator": "flux.2-klein-9b",
+      "label": 1,
+      "score": 5.393295577960089e-05
+    },
+    {
+      "id": "openfake-7950ae1df6fb84800d2fd21b87a195e2",
+      "generator": "docci",
+      "label": 0,
+      "score": 0.004756064619868994
+    },
+    {
+      "id": "openfake-4f129f1370f0421afc55f018fa449df3",
+      "generator": "z-image-turbo",
+      "label": 1,
+      "score": 0.02221534214913845
+    },
+    {
+      "id": "openfake-a6d3366deabd1dfc9cdc9eddf2c38ff2",
+      "generator": "z-image-turbo",
+      "label": 1,
+      "score": 0.173658087849617
+    },
+    {
+      "id": "openfake-741961ca0c056ab782741b93604f1795",
+      "generator": "imagenet",
+      "label": 0,
+      "score": 4.604046353051672e-06
+    },
+    {
+      "id": "openfake-634cb1f31f3b0d8340ba459706148052",
+      "generator": "imagenet",
+      "label": 0,
+      "score": 1.501860151620349e-05
+    },
+    {
+      "id": "openfake-3174fc8b1764b4887326ddfde2691d54",
+      "generator": "imagenet",
+      "label": 0,
+      "score": 0.0007379170856438577
+    },
+    {
+      "id": "openfake-a72d979110e95fa370f3ea393b22f0b5",
+      "generator": "z-image-turbo",
+      "label": 1,
+      "score": 0.006293837446719408
+    },
+    {
+      "id": "openfake-a1f755d976377bb26021c07626756b34",
+      "generator": "z-image-turbo",
+      "label": 1,
+      "score": 0.5498908162117004
+    },
+    {
+      "id": "openfake-2f29744e13b609861af63178626465b3",
+      "generator": "imagenet",
+      "label": 0,
+      "score": 0.0005342114600352943
+    },
+    {
+      "id": "openfake-d6084b718945a86f8d5d5094c4dc7211",
+      "generator": "imagenet",
+      "label": 0,
+      "score": 2.8643248697335366e-06
+    },
+    {
+      "id": "openfake-07bd52a4e218bb71430312fb0011dd71",
+      "generator": "illustrious",
+      "label": 1,
+      "score": 0.9966526627540588
+    },
+    {
+      "id": "openfake-3d1768f8b251b0aa254aee9f31a9eac3",
+      "generator": "midjourney-7",
+      "label": 1,
+      "score": 0.02830406092107296
+    },
+    {
+      "id": "openfake-2110d20db2b363436f01dc46e60c8436",
+      "generator": "gpt-image-1.5",
+      "label": 1,
+      "score": 0.015903688967227936
+    },
+    {
+      "id": "openfake-7b864b9a0b846550d2775d88588cd227",
+      "generator": "docci",
+      "label": 0,
+      "score": 0.00021524370822589844
+    },
+    {
+      "id": "openfake-975a641cb54f3ce4271c8de202416dc9",
+      "generator": "imagenet",
+      "label": 0,
+      "score": 0.00017705989012029022
+    },
+    {
+      "id": "openfake-349cf0ea9c7e89ad7e1020ef2aaa828b",
+      "generator": "imagenet",
+      "label": 0,
+      "score": 9.213737939717248e-06
+    },
+    {
+      "id": "openfake-fa1b7dd2319bb7ac18a1c135256f4ba8",
+      "generator": "recraft-v3",
+      "label": 1,
+      "score": 0.09223080426454544
+    },
+    {
+      "id": "openfake-4f24b3038e9d0ceffbc723c0017b8fd4",
+      "generator": "gpt-image-1.5",
+      "label": 1,
+      "score": 0.000561974011361599
+    },
+    {
+      "id": "openfake-91fb4c9743feca89ed3479b7290f496f",
+      "generator": "nano-banana-pro",
+      "label": 1,
+      "score": 0.5299041867256165
+    },
+    {
+      "id": "openfake-70ddb7eee1e0e7f777ebec382ebfb3ff",
+      "generator": "docci",
+      "label": 0,
+      "score": 0.0014170374488458037
+    },
+    {
+      "id": "openfake-3530e6870aa942a097a283bfe51c3a06",
+      "generator": "docci",
+      "label": 0,
+      "score": 5.683139534085058e-06
+    },
+    {
+      "id": "openfake-6fc797582663c6246bfca03b2057e497",
+      "generator": "flux.2-klein-9b",
+      "label": 1,
+      "score": 0.0010951056610792875
+    },
+    {
+      "id": "openfake-865a68c56f4e635bff6b6c2a5ebee0ff",
+      "generator": "gpt-image-1.5",
+      "label": 1,
+      "score": 0.007385249249637127
+    },
+    {
+      "id": "openfake-3caf42ee4eeed20dfd3dab18e08aea29",
+      "generator": "flux.2-klein-9b",
+      "label": 1,
+      "score": 5.108475670567714e-05
+    },
+    {
+      "id": "openfake-c3a377072a25524143275ee5f489ccfd",
+      "generator": "veo-3",
+      "label": 1,
+      "score": 0.9980176687240601
+    },
+    {
+      "id": "openfake-b3a37484419fc02cb70989234f026fc8",
+      "generator": "illustrious",
+      "label": 1,
+      "score": 0.5954386591911316
+    },
+    {
+      "id": "openfake-c024ac301680c3e50b4939cf01797921",
+      "generator": "wan-video-2.5",
+      "label": 1,
+      "score": 0.005753241013735533
+    },
+    {
+      "id": "openfake-b267d2cb25d89602c1cd921bfa00de8e",
+      "generator": "imagenet",
+      "label": 0,
+      "score": 1.6471371054649353e-05
+    },
+    {
+      "id": "openfake-53ed95babf34b94607c8145f1587f59c",
+      "generator": "illustrious",
+      "label": 1,
+      "score": 0.999527096748352
+    },
+    {
+      "id": "openfake-6f3aca52127a255446e6c3585683b924",
+      "generator": "z-image-turbo",
+      "label": 1,
+      "score": 0.0007342194439843297
+    },
+    {
+      "id": "openfake-f28c999f92b9b18aa69a996035d3d74b",
+      "generator": "docci",
+      "label": 0,
+      "score": 0.0010570453014224768
+    },
+    {
+      "id": "openfake-cb01f057fd6cc10d172dbc0ad60ce694",
+      "generator": "docci",
+      "label": 0,
+      "score": 1.820851866796147e-05
+    },
+    {
+      "id": "openfake-80cbdab9635347f6523bb6b41b16dd8a",
+      "generator": "z-image-turbo",
+      "label": 1,
+      "score": 0.07833881676197052
+    },
+    {
+      "id": "openfake-2c34b2c8d869497138d4bf1c7d98c165",
+      "generator": "imagenet",
+      "label": 0,
+      "score": 0.008336152881383896
+    },
+    {
+      "id": "openfake-02e332200cc3b4e60779d988c5adc8ed",
+      "generator": "recraft-v3",
+      "label": 1,
+      "score": 0.9995759129524231
+    },
+    {
+      "id": "openfake-d95f1519310a14493fb3cb9b7e78c972",
+      "generator": "imagenet",
+      "label": 0,
+      "score": 7.176796316343825e-06
+    },
+    {
+      "id": "openfake-725b68e5a5b85fd2065ef98ca080e392",
+      "generator": "z-image-turbo",
+      "label": 1,
+      "score": 0.005025182384997606
+    },
+    {
+      "id": "openfake-f2aad7d67599d7a42cb09efc7d72bd97",
+      "generator": "docci",
+      "label": 0,
+      "score": 0.0004081586666870862
+    },
+    {
+      "id": "openfake-17e54596c66bad2ef3f9f004f87abcc5",
+      "generator": "illustrious",
+      "label": 1,
+      "score": 0.9964956641197205
+    },
+    {
+      "id": "openfake-37f7cf433005cb4a3de574dda3a90f5a",
+      "generator": "imagenet",
+      "label": 0,
+      "score": 0.00040626220288686454
+    },
+    {
+      "id": "openfake-155b2395a452a4aa7aad86d089b08fe2",
+      "generator": "imagenet",
+      "label": 0,
+      "score": 4.9770464102039114e-05
+    },
+    {
+      "id": "openfake-6ae2fab070b09a2fd5a699d0a3eda564",
+      "generator": "imagenet",
+      "label": 0,
+      "score": 2.1949097117612837e-06
+    },
+    {
+      "id": "openfake-f259267a97f06041542e6465736de847",
+      "generator": "sora-2",
+      "label": 1,
+      "score": 0.9652742743492126
+    },
+    {
+      "id": "openfake-c65f81d0bd60a47fac0239d2c82f70ae",
+      "generator": "seedream-v5.0",
+      "label": 1,
+      "score": 0.0017478474183008075
+    },
+    {
+      "id": "openfake-5339d9d25c32ab59c6a57aa3a34b9aa9",
+      "generator": "imagenet",
+      "label": 0,
+      "score": 1.8068759572997806e-06
+    },
+    {
+      "id": "openfake-ff2c7efb922807ae7f888af7588af2e1",
+      "generator": "imagenet",
+      "label": 0,
+      "score": 1.1428915058786515e-05
+    },
+    {
+      "id": "openfake-59400ba2069d72dc55ff6cc7c71476b9",
+      "generator": "docci",
+      "label": 0,
+      "score": 0.0024529299698770046
+    },
+    {
+      "id": "openfake-cd24ddf9d7936c1969d58c0d1ce5caa6",
+      "generator": "docci",
+      "label": 0,
+      "score": 0.014090011827647686
+    },
+    {
+      "id": "openfake-a301e315355a5a51046714795573efb6",
+      "generator": "imagenet",
+      "label": 0,
+      "score": 0.0017416467890143394
+    },
+    {
+      "id": "openfake-38434f11c53e1d8cc64a2808f9163b81",
+      "generator": "docci",
+      "label": 0,
+      "score": 0.0003296683426015079
+    },
+    {
+      "id": "openfake-760d222b53de98b2a1eb7b133c2074c4",
+      "generator": "docci",
+      "label": 0,
+      "score": 0.00019524176605045795
+    },
+    {
+      "id": "openfake-4f3d33c5188036e540511bc4b6804a21",
+      "generator": "imagenet",
+      "label": 0,
+      "score": 0.000322822539601475
+    },
+    {
+      "id": "openfake-6c52c89c75ee7627f9c8c3292a57490d",
+      "generator": "z-image-turbo",
+      "label": 1,
+      "score": 0.0018323924159631133
+    },
+    {
+      "id": "openfake-38e329edd773768d89f02a71f15adcc4",
+      "generator": "z-image-turbo",
+      "label": 1,
+      "score": 0.00013843164197169244
+    },
+    {
+      "id": "openfake-6726b432a8f960f7a6a789bd53255969",
+      "generator": "z-image-turbo",
+      "label": 1,
+      "score": 0.8288586139678955
+    },
+    {
+      "id": "openfake-adf124dce86071e291bd4ed165df8f1c",
+      "generator": "imagenet",
+      "label": 0,
+      "score": 2.165520709240809e-05
+    },
+    {
+      "id": "openfake-8c2c6ae2eab678ba01a41ecbc7d4879d",
+      "generator": "z-image-turbo",
+      "label": 1,
+      "score": 0.3424583971500397
+    },
+    {
+      "id": "openfake-52a128a3d97f3f00c075faab990018d9",
+      "generator": "docci",
+      "label": 0,
+      "score": 0.0001229867193615064
+    },
+    {
+      "id": "openfake-d674a1b6e95e760af9ea6e5d475d28f7",
+      "generator": "flux.2-klein-9b",
+      "label": 1,
+      "score": 0.001806583721190691
+    },
+    {
+      "id": "openfake-7f77f131b0ff036935ad16feae250d81",
+      "generator": "docci",
+      "label": 0,
+      "score": 0.0008404743275605142
+    },
+    {
+      "id": "openfake-e99e514a02feaec073657386fbbca2fb",
+      "generator": "imagenet",
+      "label": 0,
+      "score": 5.141886958881514e-06
+    },
+    {
+      "id": "openfake-ba0a349f6666bb4e518bb60db6893cb2",
+      "generator": "docci",
+      "label": 0,
+      "score": 0.009801076725125313
+    },
+    {
+      "id": "openfake-2b5db9f2702d34db087fc44d9ef1ce46",
+      "generator": "flux.2-klein-9b",
+      "label": 1,
+      "score": 0.012430456466972828
+    },
+    {
+      "id": "openfake-24ef9007a11fce89aa0b6fdf2174d4d6",
+      "generator": "veo-3",
+      "label": 1,
+      "score": 5.5424410675186664e-05
+    },
+    {
+      "id": "openfake-26fd9e8ea5905b6222b3c5ca6ebbeff5",
+      "generator": "imagenet",
+      "label": 0,
+      "score": 6.843115443189163e-07
+    },
+    {
+      "id": "openfake-2f22f66c22b38b983814fa8651628ac0",
+      "generator": "imagenet",
+      "label": 0,
+      "score": 0.00011533530778251588
+    },
+    {
+      "id": "openfake-f1e798a50488c32e88f9a1a9d9e5bfcd",
+      "generator": "imagenet",
+      "label": 0,
+      "score": 8.244973287219182e-05
+    },
+    {
+      "id": "openfake-2d5d551c66102ff9928acd24ab1b2f32",
+      "generator": "imagenet",
+      "label": 0,
+      "score": 0.0011271777329966426
+    },
+    {
+      "id": "openfake-bac6e337716694cc8ae1b1f3125e19d2",
+      "generator": "sora-2",
+      "label": 1,
+      "score": 0.034299299120903015
+    },
+    {
+      "id": "openfake-857651c2e1de5e23374f9c05c9915795",
+      "generator": "docci",
+      "label": 0,
+      "score": 4.294416794436984e-05
+    },
+    {
+      "id": "openfake-dce2e8379f0a3c6cedd43516364a5641",
+      "generator": "z-image-turbo",
+      "label": 1,
+      "score": 0.00336567685008049
+    },
+    {
+      "id": "openfake-f006cfd89737fc4754777cb075acf047",
+      "generator": "midjourney-7",
+      "label": 1,
+      "score": 0.00028614254551939666
+    },
+    {
+      "id": "openfake-47e5457ebad9dbda81ae6edf3e9fa7eb",
+      "generator": "imagenet",
+      "label": 0,
+      "score": 2.1283505702740513e-05
+    },
+    {
+      "id": "openfake-c34276cf3c2d3e5d60163e65d077a3a6",
+      "generator": "docci",
+      "label": 0,
+      "score": 0.0002040217659668997
+    },
+    {
+      "id": "openfake-ec275cb0c09ebc54668062b0da27c602",
+      "generator": "gpt-image-1.5",
+      "label": 1,
+      "score": 9.241654333891347e-05
+    },
+    {
+      "id": "openfake-056bf8f28affac841ccd02b7f160b3c1",
+      "generator": "docci",
+      "label": 0,
+      "score": 0.02664514072239399
+    },
+    {
+      "id": "openfake-8eced08563506d813da282d207e98d8b",
+      "generator": "z-image-turbo",
+      "label": 1,
+      "score": 0.08994205296039581
+    },
+    {
+      "id": "openfake-bf819b8b1eee71cf58ca202511b36846",
+      "generator": "gpt-image-1.5",
+      "label": 1,
+      "score": 0.08350551128387451
+    },
+    {
+      "id": "openfake-ad4edebd9161052cca76ee00b5a88a36",
+      "generator": "docci",
+      "label": 0,
+      "score": 0.00019505996897350997
+    },
+    {
+      "id": "openfake-0a35c0c4ea6373702c59580c1b031372",
+      "generator": "docci",
+      "label": 0,
+      "score": 0.000429381150752306
+    },
+    {
+      "id": "openfake-ad92b88a699ee6e18c2ef1d35785364d",
+      "generator": "flux.2-klein-9b",
+      "label": 1,
+      "score": 0.00010004702198784798
+    },
+    {
+      "id": "openfake-b9341ddf21ee64841511094f2b9cf31e",
+      "generator": "docci",
+      "label": 0,
+      "score": 0.0006514345877803862
+    },
+    {
+      "id": "openfake-7a936ce188a64e1c0afa1614cbe87194",
+      "generator": "veo-3",
+      "label": 1,
+      "score": 0.9742242097854614
+    },
+    {
+      "id": "openfake-488af84723499892b660ce95570dbb38",
+      "generator": "flux.2-klein-9b",
+      "label": 1,
+      "score": 2.6041432647616602e-05
+    },
+    {
+      "id": "openfake-d0090dd4b41a1cf43444b65a3bf9de34",
+      "generator": "imagenet",
+      "label": 0,
+      "score": 7.097447905834997e-06
+    },
+    {
+      "id": "openfake-29541682aace3461b0709b714f1f5432",
+      "generator": "imagenet",
+      "label": 0,
+      "score": 3.799727210207493e-06
+    },
+    {
+      "id": "openfake-285dae58ddc11966a0f5fda703351057",
+      "generator": "docci",
+      "label": 0,
+      "score": 0.0009872810915112495
+    },
+    {
+      "id": "openfake-21548e89cb292cc5de0b7e5bd0ea72f7",
+      "generator": "z-image-turbo",
+      "label": 1,
+      "score": 0.056334469467401505
+    },
+    {
+      "id": "openfake-b6aa80e57ee93837c879ac8202739e4c",
+      "generator": "docci",
+      "label": 0,
+      "score": 0.0009326973231509328
+    },
+    {
+      "id": "openfake-add439a8b556769ce33250aaa2de54ef",
+      "generator": "midjourney-7",
+      "label": 1,
+      "score": 0.24277779459953308
+    },
+    {
+      "id": "openfake-c8f2c7640d3baf667e37d688073393b9",
+      "generator": "imagenet",
+      "label": 0,
+      "score": 1.786947359505575e-05
+    }
+  ]
+}

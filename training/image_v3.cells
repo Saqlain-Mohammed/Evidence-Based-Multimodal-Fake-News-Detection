@@ -1,0 +1,174 @@
+# %% GPU check
+import torch
+assert torch.cuda.is_available(), 'Select Runtime > Change runtime type > T4 GPU first'
+print(torch.cuda.get_device_name(0))
+# %% Dependencies
+%pip -q install "timm>=1.0.15,<2" safetensors matplotlib
+# %% Drive checkpoints
+from google.colab import files, drive
+from pathlib import Path
+import json, hashlib, shutil, io, zipfile
+import numpy as np
+from PIL import Image
+import timm, joblib
+from torch import nn
+from torch.nn import functional as F
+from torchvision import transforms as T
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import confusion_matrix, ConfusionMatrixDisplay, roc_auc_score
+import matplotlib.pyplot as plt
+from huggingface_hub import hf_hub_download
+from safetensors.torch import load_file
+drive.mount('/content/drive')
+root=Path('/content/drive/MyDrive/ClaimVen-AI-Training/Image-V3/RUN_ID')
+root.mkdir(parents=True,exist_ok=True)
+print(root)
+# %% Upload image-v3-data.zip once
+digest='PACK_HASH'
+saved=root/'image-v3-data.zip'
+if not saved.exists():
+    print('Choose image-v3-data.zip')
+    upload=files.upload()
+    if len(upload)!=1 or hashlib.sha256(next(iter(upload.values()))).hexdigest()!=digest:
+        raise ValueError('Choose the matching Image V3 ZIP')
+    saved.write_bytes(next(iter(upload.values())))
+    del upload
+archive=Path('/content/image-data-v3.zip')
+shutil.copyfile(saved,archive)
+if hashlib.sha256(archive.read_bytes()).hexdigest()!=digest:
+    raise ValueError('Incomplete data archive. Replace image-v3-data.zip in the checkpoint folder.')
+# %% Verify splits
+z=zipfile.ZipFile(archive)
+rows=json.loads(z.read('manifest.json'))
+assert len(rows)==len(set(r[0] for r in rows))==30800
+assert all(split=='test' for _,source,split,_ in rows if source=='OpenFake')
+def load_image(r):
+    raw=z.read(r[0])
+    if hashlib.sha256(raw).hexdigest()!=r[0]:
+        raise ValueError('Image changed')
+    with Image.open(io.BytesIO(raw)) as im:
+        return im.convert('RGB')
+print({s:sum(r[2]==s for r in rows) for s in ('train','calibration','test')})
+device='cuda'
+torch.manual_seed(817)
+# %% Load DINOv2 and Community Forensics
+dino_path=hf_hub_download('timm/vit_small_patch14_dinov2.lvd142m','model.safetensors',revision='4610ca143709d58a633b6397a74412c2c3842454')
+cf_path=hf_hub_download('OwensLab/commfor-model-384','model.safetensors',revision='6076002bf0d9dd37537f965ee2f06f826c333b61')
+dino=timm.create_model('vit_small_patch14_dinov2.lvd142m',pretrained=False,dynamic_img_size=True,num_classes=0)
+dino.load_state_dict(load_file(dino_path))
+cf=timm.create_model('vit_small_patch16_384.augreg_in21k_ft_in1k',pretrained=False,num_classes=1)
+cf.load_state_dict({k.removeprefix('vit.'):v for k,v in load_file(cf_path).items()})
+for m in (dino,cf):
+    m.eval().requires_grad_(False).to(device)
+print('Both vision encoders ready')
+# %% Cache visual and frequency features in resumable batches
+def transform(size,crop):
+    return T.Compose([T.Resize(size),T.CenterCrop(crop),T.ToTensor(),T.Normalize([.485,.456,.406],[.229,.224,.225])])
+dprep,cprep=transform(256,224),transform(440,384)
+@torch.inference_mode()
+def extract(batch):
+    imgs=[load_image(r) for r in batch]
+    x=torch.stack([dprep(im) for im in imgs]).to(device)
+    y=torch.stack([cprep(im) for im in imgs]).to(device)
+    with torch.autocast(device_type=device,enabled=device=='cuda'):
+        a=dino(x)
+        h=cf.forward_features(y)
+        b=cf.forward_head(h,pre_logits=True)
+        c=cf.forward_head(h)
+    pixels=F.interpolate(x,size=(32,32),mode='area')
+    freq=torch.fft.rfft2(pixels).abs().log1p()
+    bands=F.adaptive_avg_pool2d(freq,(6,6)).flatten(1)
+    data=torch.cat([a.float(),b.float(),c.float(),bands],dim=1)
+    assert torch.isfinite(data).all()
+    return data.cpu().numpy(),pixels.cpu().numpy()
+def chunks():
+    for start in range(0,len(rows),256):
+        dest=root/f'features-{start}.npz'
+        if not dest.exists():
+            batch=rows[start:start+256]
+            items=[extract(batch[i:i+12]) for i in range(0,len(batch),12)]
+            x,p=[np.concatenate(v) for v in zip(*items)]
+            tmp=root/'pending.npz'
+            np.savez(tmp,x=x,p=p.astype('float16'))
+            tmp.replace(dest)
+        if start%1024==0:
+            print(min(start+256,len(rows)),'of',len(rows),flush=True)
+        with np.load(dest) as f:
+            yield f['x'],f['p']
+X,P=[np.concatenate(v) for v in zip(*chunks())]
+assert len(X)==len(P)==len(rows)
+print('Features ready',X.shape)
+# %% Fit residual CNN with epoch checkpoints
+Y=np.array([r[3] for r in rows])
+split=np.array([r[2] for r in rows])
+train=np.flatnonzero(split=='train')
+cal=np.flatnonzero(split=='calibration')
+test=np.flatnonzero(split=='test')
+cnn=nn.Sequential(nn.Conv2d(3,24,3,padding=1),nn.ReLU(),nn.AvgPool2d(2),nn.Conv2d(24,32,3,padding=1),nn.ReLU(),nn.AdaptiveAvgPool2d(1),nn.Flatten(),nn.Linear(32,1)).to(device)
+opt=torch.optim.AdamW(cnn.parameters(),lr=.002)
+def residual(idx):
+    p=torch.as_tensor(P[idx],device=device,dtype=torch.float32)
+    return p-F.avg_pool2d(p,3,1,1,count_include_pad=False)
+checkpoint=root/'resume.pt'
+history=[]
+if checkpoint.exists():
+    state=torch.load(checkpoint,map_location=device,weights_only=True)
+    cnn.load_state_dict(state['cnn'])
+    opt.load_state_dict(state['optimizer'])
+    history=state['history']
+for epoch in range(len(history),6):
+    cnn.train()
+    losses=[]
+    order=np.random.default_rng(817+epoch).permutation(train)
+    for i in range(0,len(order),128):
+        idx=order[i:i+128]
+        opt.zero_grad()
+        logits=cnn(residual(idx)).flatten()
+        loss=F.binary_cross_entropy_with_logits(logits,torch.tensor(Y[idx],device=device,dtype=torch.float32))
+        loss.backward()
+        opt.step()
+        losses.append(loss.item())
+    history.append(float(np.mean(losses)))
+    torch.save(dict(cnn=cnn.state_dict(),optimizer=opt.state_dict(),history=history),root/'pending.pt')
+    (root/'pending.pt').replace(checkpoint)
+    print('Epoch',epoch+1,history[-1])
+# %% Fit fusion classifier using training examples only
+cnn.eval()
+with torch.no_grad():
+    signal=torch.cat([cnn(residual(slice(i,i+128))).cpu() for i in range(0,len(rows),128)]).numpy()
+Z=np.column_stack([X,signal])
+fusion=make_pipeline(StandardScaler(),LogisticRegression(C=.01,max_iter=600))
+fusion.fit(Z[train],Y[train])
+print('Fusion trained',len(train))
+# %% Calibrate on separate examples
+scores=fusion.decision_function(Z)[:,None]
+calibrator=LogisticRegression().fit(scores[cal],Y[cal])
+if calibrator.coef_[0,0]<=0:
+    raise ValueError('Unexpected calibration direction. Check labels.')
+print('Calibrated on',len(cal))
+# %% Evaluate both sources separately
+def evaluate(idx):
+    y=Y[idx]
+    p=calibrator.predict_proba(scores[idx])[:,1]
+    tn,fp,fn,tp=map(int,confusion_matrix(y,p>=.5,labels=[0,1]).ravel())
+    return dict(n=len(idx),accuracy=(tp+tn)/len(idx),fpr=fp/(fp+tn),recall=tp/(tp+fn),auc=float(roc_auc_score(y,p)),confusion=[[tn,fp],[fn,tp]])
+report=dict(qualified=False,scope='Previously inspected development set',combined=evaluate(test))
+for source in ('CIFAKE','OpenFake'):
+    report[source]=evaluate([i for i in test if rows[i][1]==source])
+print(json.dumps(report,indent=2))
+ConfusionMatrixDisplay(np.array(report['combined']['confusion']),display_labels=['Real','Generated']).plot()
+plt.savefig(root/'confusion-matrix.png',bbox_inches='tight')
+plt.show()
+# %% Export results and trained heads
+(root/'image-evaluation.json').write_text(json.dumps(report,indent=2))
+(root/'training-history.json').write_text(json.dumps(history))
+torch.save(cnn.state_dict(),root/'residual.pt')
+joblib.dump((fusion,calibrator),root/'fusion.joblib')
+result=root/'ClaimVen-Image-V3.zip'
+with zipfile.ZipFile(result,'w',zipfile.ZIP_DEFLATED) as out:
+    for name in ['fusion.joblib','residual.pt','image-evaluation.json','training-history.json','confusion-matrix.png']:
+        out.write(root/name,name)
+print('Saved to',result)
+files.download(str(result))
