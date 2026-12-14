@@ -15,14 +15,42 @@ def context_for(report):
     if findings:
         facts.extend([('Classification', findings['classification']), ('Reason', findings['reason']),
                       ('Observed indicators', ' '.join(findings['indicators']))])
+    if report.get('image_metadata'):
+        info=report['image_metadata']
+        facts.append(('Image metadata',f"{info['format']} {info['width']} × {info['height']}. EXIF {info['exif']}. Metadata alone cannot establish authorship."))
+        if info.get('ai_disclosure'):
+            producer = info['ai_disclosure'].get('producer') or 'unspecified producer'
+            facts.append(('AI disclosure', f'Embedded XMP names {producer} and declares AI-generated or synthesized content. The label is editable and unverified.'))
+        if report.get('visual_lookup') == 'no_match':
+            facts.append(('Source search', 'The local publisher catalog returned no similar image. This leaves the source unknown.'))
+        provenance=report.get('provenance',{})
+        facts.append(('Content credentials',f"{provenance.get('status')} {provenance.get('validation_state','')} {', '.join(provenance.get('validation_codes',[]))}"))
     for signal in report.get("signals", []):
         score = signal.get("probability")
-        score_text = f" Model probability: {score:.1%}." if score is not None else ""
+        score_text = f" Model score: {score:.1%}." if score is not None else ""
         facts.append((signal["name"], signal["explanation"] + score_text))
+        if signal.get('windows') and signal['id']=='audio':
+            samples = [f"{w['start_seconds']:.2f}–{w['end_seconds']:.2f} s = {w['probability']:.1%}"
+                       for w in signal['windows'] if w.get('probability') is not None]
+            facts.append(('Voice sample timestamps and scores', ', '.join(samples)))
+        if signal.get('frame_scores'):
+            samples = ', '.join(f'{time:.2f} s = {value:.1%}' for time, value in
+                                zip(signal['sampled_seconds'], signal['frame_scores']))
+            facts.append(('Video frame scores and timestamps', samples))
+            facts.append(('Video classifier', f"GPTTrace v8 · {signal['model_source']}"))
+            if not report.get('media_reference'):
+                facts.append(('Video source', 'No exact match in the local publisher catalog. The source remains unknown.'))
         if signal.get("transcript"):
             facts.append(("Transcript", signal["transcript"].get("text", "")[:1500]))
-    for item in report.get("evidence", {}).get("items", [])[:6]:
-        facts.append(("Evidence: " + item["title"], item.get("passage", "") + " " + item.get("url", "")))
+    for item in report.get("evidence", {}).get("items", []):
+        if item.get('match_method') in ('perceptual_hash','web_detection'):
+            facts.append(('Evidence: possible source',f"{item['title']} {item['url']} Similarity only. Origin unverified."))
+        if item.get("quote_verified") or item.get("verified_rating") or item.get("match_method")=="sha256":
+            facts.append(("Evidence: " + item["title"], " ".join(filter(None, [
+                item.get("verified_rating"), item.get("passage") if item.get('quote_verified') or
+                item.get('match_method')=='sha256' else None, item.get("url")]))))
+    for claim in report.get("evidence", {}).get("claims", []):
+        facts.append(("Claim assessment",claim["claim"]+" — "+claim["verdict"]))
     overlap = report.get("plagiarism") or {}
     if overlap.get("overlap_pct") is not None:
         facts.append(("Reference overlap", f"{overlap['overlap_pct']}% matched. " + overlap["note"]))
@@ -30,6 +58,15 @@ def context_for(report):
 
 
 def follow_up(question, facts):
+    # Reranking only reduces the context when more than eight supporting facts compete.
+    if len(facts)>10 and any(f.startswith('Evidence:') for f in facts):
+        from evidence_models import rerank
+        try:
+            scores = rerank(question,facts[2:])
+            if scores is not None:
+                facts = facts[:2]+[fact for _,fact in sorted(zip(scores,facts[2:]),reverse=True)[:8]]
+        except (ImportError,RuntimeError,ValueError,OSError):
+            pass
     combined = "\n".join(facts)[:12000]
     if not combined:
         return {"answer": "This report has no usable context for a follow-up.", "engine": "report"}

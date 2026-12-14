@@ -1,15 +1,15 @@
 """Honest, modality-specific research workbench API. Legacy demo heads are excluded."""
 from accounts import OWNER
 import cloud_accounts
+import image_review
 import asyncio
 import base64
 import threading
-from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from functools import lru_cache
 import hashlib
 import logging
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 import io
 import ipaddress
 import json
@@ -29,10 +29,12 @@ from zipfile import BadZipFile
 import numpy as np
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import JSONResponse
 from PIL import Image, UnidentifiedImageError
 from pydantic import BaseModel, Field
 import requests
 import urllib3
+import claim_evidence
 from report_assistant import context_for, follow_up
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -55,7 +57,7 @@ TASKS = {
 MAX_BYTES = 30 * 1024 * 1024
 DOCUMENT_TYPES = {'.txt', '.md', '.docx', '.pdf'}
 IMAGE_TYPES = {'.png', '.jpg', '.jpeg', '.webp'}
-AUDIO_TYPES = {'.m4a', '.wav', '.flac', '.ogg'}
+AUDIO_TYPES = {'.m4a', '.wav', '.flac', '.ogg', '.mp3'}
 VIDEO_TYPES = {'.mp4', '.webm', '.avi', '.mov'}
 FILE_TYPES = DOCUMENT_TYPES | IMAGE_TYPES | AUDIO_TYPES | VIDEO_TYPES
 MEDIA_LOCK = threading.Lock()
@@ -67,12 +69,13 @@ def direct_upload_limit():
     return 4_000_000 if cloud_accounts.on_vercel() else MAX_BYTES
 
 
+@contextmanager
 def connection():
     DB.parent.mkdir(parents=True, exist_ok=True)
-    c = sqlite3.connect(DB)
-    c.execute('CREATE TABLE IF NOT EXISTS reports (id TEXT PRIMARY KEY, created TEXT, mode TEXT, title TEXT, result TEXT)')
-    c.execute("CREATE TABLE IF NOT EXISTS report_owners(id TEXT PRIMARY KEY, owner TEXT NOT NULL)")
-    return c
+    with closing(sqlite3.connect(DB)) as c, c:
+        c.execute('CREATE TABLE IF NOT EXISTS reports (id TEXT PRIMARY KEY, created TEXT, mode TEXT, title TEXT, result TEXT)')
+        c.execute("CREATE TABLE IF NOT EXISTS report_owners(id TEXT PRIMARY KEY, owner TEXT NOT NULL)")
+        yield c
 
 def uses_joblib(task):
     if task in {'audio','image_manipulation','video'}:
@@ -81,9 +84,71 @@ def uses_joblib(task):
     return task in JOBLIB_TASKS
 
 
+def v53_primary():
+    return not cloud_accounts.on_vercel() and image_review.primary_enabled()
+
+def v6_primary():
+    if cloud_accounts.on_vercel():
+        return False
+    choice = os.getenv('CLAIMVEN_IMAGE_PRIMARY', 'auto')
+    if choice != 'auto':
+        return choice == '6'
+    return (ROOT/'data/public/image-v5/detectra.onnx').is_file()
+
+
+def video_generation_enabled():
+    if cloud_accounts.on_vercel():
+        return False
+    from training.provision_video import MODEL
+    choice = os.getenv('CLAIMVEN_VIDEO_PRIMARY', 'auto')
+    return choice == 'generation' or (choice == 'auto' and MODEL.is_file())
+
+
+def voice_enabled():
+    if cloud_accounts.on_vercel():
+        return False
+    from voice_generation import MODEL
+    choice = os.getenv('CLAIMVEN_AUDIO_PRIMARY', 'auto')
+    return choice == 'voice' or (choice == 'auto' and MODEL.is_file())
+
+
 def registry():
     rows = []
     for key, (name, data, modality) in TASKS.items():
+        if key == 'audio' and voice_enabled():
+            from voice_generation import MODEL, VERSION
+            rows.append(dict(id=key, name='Synthetic speech', modality='audio', version=VERSION,
+                             dataset='W2V2-AASIST / In-the-Wild calibration', qualification='experimental',
+                             cross_domain=None, status='disabled' if disabled(key) else 'ready' if MODEL.is_file() else 'unavailable',
+                             report=dict(trained_from_scratch=False, synthetic=False,
+                                         limitations='Speech only. Performance varies across languages and microphones.')))
+            continue
+        if key == 'video' and video_generation_enabled():
+            from training.provision_video import MODEL
+            from video_generation import VERSION
+            rows.append(dict(id=key, name='AI video generation', modality='video', version=VERSION,
+                             dataset='GPTTrace video v8', qualification='experimental', cross_domain=None,
+                             status='disabled' if disabled(key) else 'ready' if MODEL.is_file() else 'unavailable',
+                             report=dict(trained_from_scratch=False, synthetic=False,
+                                         limitations='Three visual samples per clip. Select the face and edit check for partial manipulation.')))
+            continue
+        if key == 'image_ai' and v6_primary():
+            from image_v6 import MODEL
+            rows.append(dict(id=key, name='V6 image classifier', modality=modality, version='6',
+                             dataset='Detectra / OpenFake', qualification='experimental', cross_domain=None,
+                             status='disabled' if disabled(key) else 'ready' if MODEL.is_file() else 'unavailable',
+                             report=dict(trained_from_scratch=False, synthetic=False,
+                                         limitations='One pretrained classifier with a binary decision. Tiny images are unreliable.')))
+            continue
+        if key=='image_ai' and v53_primary():
+            active=image_review.MODEL.is_file() and image_review.POLICY.is_file()
+            rows.append(dict(id=key,name=image_review.NAME,modality=modality,version='5.3',
+                dataset='GenImage · V5.3 fusion and selective thresholds',
+                status='disabled' if disabled(key) else 'ready' if active else 'unavailable',
+                qualification='experimental',cross_domain=None,
+                report=dict(trained_from_scratch=False, synthetic=False,
+                    limitations='Experimental classifier using pretrained visual encoders. On 1,000 additional files it answered 690, with 664 correct. Source and training overlap remain uncertain.')))
+            continue
         folder = ROOT / 'models/public' / key
         artifact = folder / ('model.joblib' if uses_joblib(key) else 'model.pt')
         report = None
@@ -97,7 +162,8 @@ def registry():
             report['candidate_evaluation'] = json.loads(comparison.read_text(encoding='utf8'))
         cross = folder / 'cross_domain.json'
         rows.append({'id': key, 'name': name, 'modality': modality, 'dataset': report.get('dataset',data) if active else data,
-            'status': 'ready' if active else 'training_required', 'report': report if active else None,
+            'status': 'disabled' if disabled(key) else 'ready' if active else 'training_required',
+            'qualification': 'experimental', 'report': report if active else None,
             'cross_domain': json.loads(cross.read_text(encoding='utf-8')) if active and cross.exists() else None})
     return rows
 
@@ -115,7 +181,19 @@ def load_artifact(task, modified):
     model = cls(); model.load_state_dict(blob['state_dict']); model.eval()
     return model, blob
 
+def disabled(task):
+    return task in {key.strip() for key in os.getenv('CLAIMVEN_DISABLED_TASKS', '').split(',')}
+
+
+@lru_cache(maxsize=32)
+def checkpoint_digest(path, modified):
+    with path.open('rb') as stream:
+        return hashlib.file_digest(stream, 'sha256').hexdigest()
+
+
 def artifact(task):
+    if disabled(task):
+        return None
     folder = ROOT / 'models/public' / task
     p = folder / ('model.joblib' if uses_joblib(task) else 'model.pt')
     if not p.exists() or not (folder / 'report.json').exists():
@@ -124,16 +202,21 @@ def artifact(task):
 
 def warm_models():
     for task in TASKS:
+        if task=='image_ai' and (v53_primary() or v6_primary()):
+            continue
         artifact(task)
 
 
 def unavailable(task, reason=None):
+    if disabled(task):
+        return dict(id=task, name=TASKS[task][0], status='disabled', probability=None,
+                    verdict='Unavailable', explanation='This detector is temporarily disabled.')
     return {'id':task, 'name':TASKS[task][0], 'status':'unavailable', 'probability':None,
         'verdict':'Training required', 'explanation':reason or f'No real-data checkpoint for {TASKS[task][0]}. Run the separate training pipeline with the documented dataset.'}
 
 def signal(task, probability, explanation, **extra):
     p = float(probability)
-    verdict = 'Higher risk' if p >= .65 else 'Lower risk' if p <= .35 else 'Inconclusive'
+    verdict = 'Experimental score'
     return {'id':task, 'name':TASKS[task][0], 'status':'analyzed', 'probability':round(p,4),
         'verdict':verdict, 'explanation':explanation, **extra}
 
@@ -168,7 +251,8 @@ def text_signal(task, text):
     contributions = words.data * pipeline['classifier'].coef_[0, words.col]
     names = vectorizer.get_feature_names_out()
     terms = [str(names[words.col[i]]) for i in np.argsort(-contributions)[:4] if contributions[i] > 0]
-    return signal(task, p, note, influential_terms=terms, **({'passages': passages} if task == 'ai_text' else {}))
+    return signal(task, p, note, influential_terms=terms, verdict='Experimental score', scored_words=len(text.split()),
+                  score_scope='historical dataset patterns', **({'passages': passages} if task == 'ai_text' else {}))
 
 def image_tensor(raw, size):
     import torch
@@ -193,11 +277,24 @@ def _image_signal(task, raw):
         return signal(task,p,'Experimental CASIA compression and residual score. Historical file processing can influence this result.',verdict='Experimental score',**mask_overlay(task,raw))
     model, blob = loaded
     x = image_tensor(raw,blob.get('size',32))
+    robustness = {}
     with torch.inference_mode():
         logits = model(x)
         if task == 'image_ai':
             logits = (logits + model(x.flip(-1))) / 2
         p = (logits/blob.get('temperature',1.)).sigmoid().item()
+        if task == 'image_ai':
+            with Image.open(io.BytesIO(raw)) as image:
+                reduced = image.convert('RGB')
+                reduced.thumbnail((1024,1024))
+                jpeg = io.BytesIO()
+                reduced.save(jpeg,format='JPEG',quality=80)
+            test_view = image_tensor(jpeg.getvalue(),blob.get('size',32))
+            test_logit = (model(test_view) + model(test_view.flip(-1)))/2
+            rescored = float((test_logit/blob.get('temperature',1.)).sigmoid().item())
+            robustness = {'reencoding_check':{'operation':'1024 px maximum edge and JPEG quality 80',
+                          'original_score':round(p,4),'transformed_score':round(rescored,4),
+                          'crossed_model_midpoint':(p >= .5) != (rescored >= .5)}}
     # Grad-CAM of the positive-class logit, never labelled a tamper mask.
     capture={}
     def hook(module, inputs, output):
@@ -220,7 +317,7 @@ def _image_signal(task, raw):
         handle.remove(); model.zero_grad()
     localization = mask_overlay(task, raw)
     return signal(task,p,'Attention for the original view is shown below. It is not a localized proof of manipulation. CIFAKE AI detection is limited to its historical 32×32 benchmark.' if task=='image_ai' else 'Binary manipulation risk; attention is not a forensic tamper mask.',
-        heatmap=encoded, heatmap_label='Positive-class Grad-CAM attention',**({'verdict':'Experimental score'} if task=='image_manipulation' else {}),**localization)
+        heatmap=encoded, heatmap_label='Positive-class Grad-CAM attention',verdict='Experimental score',**localization,**robustness)
 
 def mask_overlay(task, raw):
     localization = {}
@@ -288,18 +385,19 @@ def video_signal(path):
     import torch
     from training.temporal_features import describe, temporal_changes
     if hasattr(loaded,'predict_proba'):
-        frames,times=decode_video(path)
+        frames,times,coverage=decode_video(path,with_coverage=True)
         p=loaded.predict_proba(describe(frames).reshape(1,-1))[0,1]
     else:
         model,blob=loaded
-        frames,times=decode_video(path,blob.get('frames',16),blob.get('size',64))
+        frames,times,coverage=decode_video(path,blob.get('frames',16),blob.get('size',64),with_coverage=True)
         with torch.inference_mode():
             batch = frames.unsqueeze(0)
             logits = (model(batch) + model(batch.flip(-1))) / 2
             p = (logits/blob.get('temperature',1)).sigmoid().item()
-    return signal('video',p,'Experimental video model. The two-view UADFV detector classified 6 of 10 held-out clips correctly. Sampled times describe coverage, not proven tampering timestamps.',sampled_seconds=times,visual_changes=temporal_changes(frames,times),verdict='Experimental score')
+    return signal('video',p,'Experimental video model. The two-view UADFV detector classified 6 of 10 held-out clips correctly. Sampled times describe coverage, not proven tampering timestamps.',sampled_seconds=times,visual_changes=temporal_changes(frames,times),verdict='Experimental score', scope='facial deepfake benchmark',
+                  fully_generated_video='Unverified', audio_visual_sync='Not evaluated', frame_coverage=coverage)
 
-def decode_video(path, count=16, size=64):
+def decode_video(path, count=16, size=64, with_coverage=False):
     import cv2, torch
     cap=cv2.VideoCapture(str(path))
     try:
@@ -315,7 +413,8 @@ def decode_video(path, count=16, size=64):
                 frames[index] = cv2.resize(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB), (size, size))
             times.append(round(float(index / fps), 2))
         samples = np.stack([frames[index] for index in positions])
-        return torch.from_numpy(samples).permute(0, 3, 1, 2).contiguous().float().div_(255), times
+        result = torch.from_numpy(samples).permute(0, 3, 1, 2).contiguous().float().div_(255), times
+        return (*result, dict(inspected=len(frames), total=n)) if with_coverage else result
     finally: cap.release()
 
 def decode_audio(path, seconds=6, start=0):
@@ -345,7 +444,7 @@ def audio_signals(path):
     from training.audio_features import spectral_features
     total = sf.info(str(path)).duration
     end_start = max(0, total - 6)
-    starts = sorted({0, end_start / 2, end_start}) if total >= 12 else [0]
+    starts = sorted({0, end_start / 2, end_start}) if total > 6 else [0]
     windows = []
     first = None
     for start in starts:
@@ -388,7 +487,12 @@ def audio_signals(path):
     peaks = np.array([np.max(np.abs(chunk)) for chunk in np.array_split(samples, min(len(samples), 96))])
     waveform = np.round(peaks / max(.001, float(peaks.max())), 3).tolist()
     scope_note=' Development model: only an internal speaker split of the original training partition has been evaluated; official unseen-attack evaluation is pending.' if scope=='internal-training-partition-only' else ''
-    return signal('audio',p,'Speech spoofing score for the first usable sampled window. Binary training cannot identify a speaker, distinguish cloning from synthesis, or prove a splice.'+scope_note,analyzed_seconds=duration,start_seconds=start,windows=windows,evaluation_scope=scope,
+    from speech_probe import inspect_window
+    return signal('audio',p,'Speech spoofing score for the first usable sampled window. Binary training cannot identify a speaker, distinguish cloning from synthesis, or prove a splice.'+scope_note,analyzed_seconds=duration,start_seconds=start,windows=windows,
+        verdict='Experimental score', independent_speech_score=inspect_window(path,start),
+        recording_seconds=total, score_scope='first usable sampled window',
+        window_score_range=[min(w['probability'] for w in windows if w['probability'] is not None),
+                            max(w['probability'] for w in windows if w['probability'] is not None)],evaluation_scope=scope,
         transcript=transcript(path),waveform=waveform), conversion_result
 
 def public_destination(url):
@@ -407,9 +511,17 @@ def safe_url(url):
     return url
 
 
-def public_get(url, limit=2*1024*1024, *, dropbox=False, include_type=False, timeout=(4, 7)):
+class PublicHTTPError(ValueError):
+    def __init__(self, status):
+        self.status = status
+        super().__init__(f"The public source returned HTTP {status}.")
+
+
+def public_get(url, limit=2*1024*1024, *, dropbox=False, include_type=False, timeout=(4, 7), guard=None, max_redirects=3):
     deadline = time.monotonic() + 35
-    for _ in range(4):
+    for _ in range(max_redirects + 1):
+        if guard is not None:
+            guard(url)
         parsed, port, addresses = public_destination(url)
         host = parsed.hostname
         if dropbox and (parsed.scheme != 'https' or port != 443 or not any(
@@ -431,7 +543,7 @@ def public_get(url, limit=2*1024*1024, *, dropbox=False, include_type=False, tim
             try:
                 response = pool.urlopen('GET', request_path, timeout=connection_timeout, preload_content=False,
                                         redirect=False, retries=False,
-                                        headers={'Host': parsed.netloc, 'User-Agent': 'VeritasResearch/3.0'})
+                                        headers={'Host': parsed.netloc, 'User-Agent': claim_evidence.USER_AGENT})
                 break
             except (urllib3.exceptions.HTTPError, OSError):
                 pool.close()
@@ -442,7 +554,7 @@ def public_get(url, limit=2*1024*1024, *, dropbox=False, include_type=False, tim
                 url = urljoin(url, response.headers['Location'])
                 continue
             if not 200 <= response.status < 300:
-                raise ValueError('The public source refused the download.')
+                raise PublicHTTPError(response.status)
             content_type = response.headers.get('Content-Type', '').split(';', 1)[0].strip().lower()
             if include_type and content_type in {'text/html', 'application/xhtml+xml'}:
                 limit = min(limit, 2 * 1024 * 1024)
@@ -482,33 +594,9 @@ def remote_submission(url):
         return '', final, data, 'download' + mime_extension
     return article_text(data[:2 * 1024 * 1024]), final, None, ''
 
-@lru_cache(maxsize=1)
-def load_stance_model(modified):
-    import joblib
-    return joblib.load(ROOT / 'models/public/evidence_stance/model.joblib')
-
-
 def compare_claim(text, passages):
-    """Compare the opening claim with one relevant sentence and return both."""
-    from sklearn.feature_extraction.text import TfidfVectorizer
-    from training.stance_features import LABELS, encode
-    claim = re.split(r'(?<=[.!?])\s+|\n+', text.strip(), maxsplit=1)[0][:1000]
-    sentences = [s.strip()[:1000] for s in passages if s.strip()][:160]
-    path = ROOT / 'models/public/evidence_stance/model.joblib'
-    if not sentences or not claim or not path.exists():
-        return None
-    try:
-        vectors = TfidfVectorizer(stop_words='english').fit_transform([claim, *sentences])
-    except ValueError:
-        return None
-    similarity = (vectors[1:] @ vectors[0].T).toarray().ravel()
-    index = int(similarity.argmax())
-    result = {'claim': claim, 'passage': sentences[index], 'assessment': 'Insufficient overlap'}
-    if similarity[index] >= 0.12:
-        model = load_stance_model(path.stat().st_mtime_ns)
-        scores = model.predict_proba(encode([(sentences[index], claim)]))[0]
-        result['assessment'] = LABELS[int(model.classes_[scores.argmax()])] if scores.max() >= .65 else 'Inconclusive'
-    return result
+    selected = claim_evidence.claims(text)
+    return claim_evidence.comparison(selected[0], passages) if selected else None
 
 
 def google_headlines(query):
@@ -520,52 +608,25 @@ def google_headlines(query):
 
 def published_fact_checks(query):
     from bs4 import BeautifulSoup
-    from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
-    terms=[word for word in re.findall(r"[a-zA-Z]{4,}",query.lower()) if word not in ENGLISH_STOP_WORDS]
-    if not terms:return []
-    url='https://www.factcheck.org/wp-json/wp/v2/posts?per_page=3&_fields=title,excerpt,link,date&search='+quote(max(terms[:8],key=len))
-    raw,_=public_get(url, timeout=(2, 3))
-    rows=[]
-    for post in json.loads(raw):
-        title=BeautifulSoup(post['title']['rendered'],'html.parser').get_text(' ',strip=True)
-        excerpt=BeautifulSoup(post['excerpt']['rendered'],'html.parser').get_text(' ',strip=True)
-        rows.append({'title':title,'passage':excerpt[:1200],'url':post['link'],'source':'FactCheck.org',
-                     'published':post['date'],'kind':'Published fact-check excerpt'})
-    return rows
+    # Use the public search feed. Its robots policy excludes the WordPress REST API.
+    url = 'https://www.factcheck.org/feed/'
+    raw, _, _ = claim_evidence.crawl(url, public_get)
+    items = ET.fromstring(raw).findall('./channel/item')[:20]
+    terms = set(claim_evidence.keywords(query).lower().split())
+    items = sorted(items, key=lambda item:len(terms & set(re.findall(r"\w+",item.findtext('title','').lower()))), reverse=True)
+    return [dict(title=item.findtext('title', ''), url=item.findtext('link', ''),
+                 passage=BeautifulSoup(item.findtext('description', ''), 'html.parser').get_text(' ', strip=True)[:500],
+                 source='FactCheck.org', published=item.findtext('pubDate', ''), kind='Published fact-check excerpt')
+            for item in items[:5] if terms & set(re.findall(r"\w+",item.findtext('title','').lower()))]
 
 
-def publisher_ratings(text, rows):
-    """Read machine-readable ClaimReview from relevant publisher articles."""
-    from bs4 import BeautifulSoup
-    claim = re.split(r'(?<=[.!?])\s+|\n+', text.strip(), maxsplit=1)[0]
-    normalize = lambda phrase: ' '.join(phrase.casefold().split()).rstrip('.')
-    for row in [r for r in rows if r.get('source') == 'FactCheck.org'][:2]:
-        link = row.get('url','')
-        if urlparse(link).hostname not in ('www.factcheck.org','factcheck.org'):
-            continue
-        try:
-            raw,_ = public_get(link, timeout=(2,3))
-            parsed = BeautifulSoup(raw, 'html.parser')
-            for script in parsed.find_all('script',type='application/ld+json'):
-                try:
-                    data = json.loads(script.get_text())
-                except ValueError:
-                    continue
-                nodes = data if isinstance(data,list) else [data]
-                for node in nodes:
-                    if isinstance(node,dict) and isinstance(node.get('@graph'),list):
-                        nodes.extend(node['@graph'])
-                    if not isinstance(node,dict) or node.get('@type') != 'ClaimReview':
-                        continue
-                    rating = node.get('reviewRating') or {}
-                    if not isinstance(rating,dict):
-                        continue
-                    value = str(rating.get('alternateName','')).strip().lower()
-                    quoted = str(node.get('claimReviewed',''))
-                    if value in ('true','false') and normalize(quoted) == normalize(claim):
-                        row.update(verified_rating='Genuine' if value == 'true' else 'Fake', passage=quoted)
-        except (ValueError,requests.RequestException,OSError):
-            continue
+def encyclopedia_search(query):
+    params = {'q':query, 'limit':3}
+    from urllib.parse import urlencode
+    raw,_ = public_get('https://en.wikipedia.org/w/rest.php/v1/search/page?' + urlencode(params), timeout=(2,3))
+    return [dict(title=item['title'], url='https://en.wikipedia.org/wiki/' + quote(item['title'].replace(' ','_')),
+                 source='Wikipedia', published='', kind='Encyclopedia article')
+            for item in json.loads(raw).get('pages',[])]
 
 
 def fact_check_ratings(text):
@@ -586,52 +647,37 @@ def fact_check_ratings(text):
             continue
         for review in item.get('claimReview', []):
             rating = review.get('textualRating', '').strip().lower()
-            if rating in ('true','false') and review.get('url','').startswith('https://'):
-                rows.append({'title':review.get('title') or claim, 'passage':item['text'],
-                             'verified_rating':'Genuine' if rating == 'true' else 'Fake',
+            if rating in claim_evidence.RATINGS and review.get('url','').startswith('https://'):
+                rows.append({'title':review.get('title') or claim, 'passage':item['text'], 'reviewed_claim':item['text'],
+                             'verified_rating':claim_evidence.RATINGS[rating],
                              'source':review.get('publisher',{}).get('name','Fact checker'),
                              'url':review['url'],'kind':'Published claim rating','published':review.get('reviewDate','')})
     return rows
 
 
 def evidence(text):
-    from sklearn.feature_extraction.text import TfidfVectorizer
-    from sklearn.metrics.pairwise import cosine_similarity
-    query=' '.join(re.findall(r"[\w'-]+",text)[:18])
-    rows=[]
-    with ThreadPoolExecutor(max_workers=3) as pool:
-        searches=[pool.submit(provider,query) for provider in (google_headlines,published_fact_checks)]
-        if os.getenv('FACT_CHECK_TOOLS_KEY'):
-            searches.append(pool.submit(fact_check_ratings,text))
-        for search in searches:
-            try: rows.extend(search.result())
-            except (requests.RequestException,ValueError,KeyError,TypeError,ET.ParseError,OSError): continue
-    if rows:
-        documents=[r.get('passage') or r['title'].removesuffix(' - '+r['source']) for r in rows]
-        try:
-            vectors=TfidfVectorizer(stop_words='english').fit_transform([text[:3000],*documents])
-            relevance=cosine_similarity(vectors[:1],vectors[1:])[0]
-        except ValueError:
-            relevance=np.zeros(len(rows))
-        for row,passage,score in zip(rows,documents,relevance):
-            row['relevance']=round(float(score),3)
-            row['stance']='Unverified'
-            if score<.08:continue
-            comparison=compare_claim(text,re.split(r'(?<=[.!?])\s+',passage))
-            if comparison:
-                row['comparison']=comparison
-                row['stance']='Experimental comparison: '+comparison['assessment']
-        rows=sorted((row for row in rows if row['relevance']>=.08),key=lambda row:row['relevance'],reverse=True)
-    publisher_ratings(text, rows)
-    return {'status':'retrieved' if rows else 'insufficient','items':rows,'query':query,
-            'note':'Searches Google News headlines and FactCheck.org publication excerpts. Sentence relations are experimental. Read the linked source to establish what it reviewed.'}
+    import review_index
+    providers = [('Google News', google_headlines), ('FactCheck.org', published_fact_checks),
+                 ('Wikipedia', encyclopedia_search)]
+    if review_index.enabled():
+        providers.append(('Historical reviews', review_index.search))
+    if review_index.FEVER.is_file() and os.getenv('CLAIMVEN_FEVER','1') == '1':
+        providers.append(('FEVER',review_index.fever))
+    import hybrid_index
+    if hybrid_index.INDEX.is_file() and os.getenv('CLAIMVEN_HYBRID_INDEX','1') == '1':
+        providers.append(('Indexed sources', hybrid_index.search))
+    if os.getenv('FACT_CHECK_TOOLS_KEY'):
+        providers.append(('ClaimReview', fact_check_ratings))
+    if os.getenv('BRAVE_SEARCH_API_KEY'):
+        providers.append(('Brave Search', claim_evidence.brave_search))
+    return claim_evidence.lookup(text, providers, public_get)
 
 
 def plagiarism(text, references):
     # Passage shingles allow an interpretable overlap score with a declared corpus.
     def tokens(t): return re.findall(r'\w+',t.lower())
     def shingles(ts): return {tuple(ts[i:i+5]) for i in range(max(0,len(ts)-4))}
-    ts=tokens(text); covered=set(); matches=[]
+    ts=tokens(text); covered=set(); matches=[]; semantic=[]
     for ref in references[:20]:
         reftext=ref.get('text','')[:100000]; grams=shingles(tokens(reftext))
         positions=[i for i in range(max(0,len(ts)-4)) if tuple(ts[i:i+5]) in grams]
@@ -639,8 +685,19 @@ def plagiarism(text, references):
             for i in positions: covered.update(range(i,i+5))
             matches.append({'title':ref.get('title','Reference'), 'url':ref.get('url',''),
                 'matching_shingles':len(positions),'excerpt':' '.join(ts[positions[0]:positions[0]+5])})
+        submitted = [s[:1200] for s in claim_evidence.sentences(text) if len(s.split()) >= 6][:24]
+        cited = [s[:1200] for s in claim_evidence.sentences(reftext) if len(s.split()) >= 6][:32]
+        if submitted and cited:
+            vectors = claim_evidence.encode_texts(submitted+cited)
+            if vectors is not None:
+                similarity = vectors[:len(submitted)] @ vectors[len(submitted):].T
+                i,j = np.unravel_index(np.argmax(similarity), similarity.shape)
+                if similarity[i,j] >= .75:
+                    semantic.append(dict(title=ref.get('title','Reference'), url=ref.get('url',''),
+                                         submitted=submitted[i], reference=cited[j], cosine=round(float(similarity[i,j]),4)))
     return {'status':'compared' if references else 'no_corpus','overlap_pct':round(100*len(covered)/max(1,len(ts)),1) if references else None,
-        'references_checked':len(references),'matches':matches,'note':'Five-word overlap against the supplied references only. Not an internet-wide plagiarism percentage or a judgment about attribution.'}
+        'references_checked':min(20,len(references)),'matches':matches,'semantic_matches':semantic,
+        'note':'Overlap counts exact five-word matches in the compared references. Semantic matches are passages to review for attribution.'}
 
 @lru_cache(maxsize=1)
 def source_directory():
@@ -671,6 +728,8 @@ def verify_media_container(extension, data):
         valid = data.startswith((b'RIFF', b'RF64', b'RIFX')) and data[8:12] == b'WAVE'
     elif extension == '.flac':
         valid = data.startswith(b'fLaC')
+    elif extension == '.mp3':
+        valid = data.startswith(b'ID3') or (len(data) >= 4 and data[0] == 255 and data[1] & 224 == 224)
     else:
         valid = data.startswith(b'OggS')
     if not valid:
@@ -705,10 +764,17 @@ def analysis_stage(request_id, stage, timings):
             request_id, stage, outcome, timings[stage])
 
 
-def execute(mode,text,url,raw,filename,reference_text,live_evidence,save=True,dropbox_url='',request_id=None):
+def execute(mode,text,url,raw,filename,reference_text,live_evidence,save=True,dropbox_url='',request_id=None,image_web_search=False,video_check='auto',audio_check='auto'):
     request_id = request_id or uuid.uuid4().hex
     timings = {}
     started=time.monotonic(); signals=[]; ev={'status':'not_requested','items':[]}; refs=[]
+    spoken = ''
+    generation = mode == 'video' and video_check != 'edits' and video_generation_enabled()
+    voice = mode == 'audio' and audio_check != 'edits' and voice_enabled()
+    if audio_check == 'voice' and not voice:
+        raise HTTPException(503, 'Speech generation analysis is unavailable on this server.')
+    if video_check == 'generation' and not generation:
+        raise HTTPException(503, 'Video generation analysis is unavailable on this server.')
     if dropbox_url:
         raw,_ = public_get(dropbox_url, MAX_BYTES, dropbox=True)
     input_kind = 'text'
@@ -741,12 +807,6 @@ def execute(mode,text,url,raw,filename,reference_text,live_evidence,save=True,dr
                     signals.append(text_signal('ai_text', text))
                 except Exception as exc:
                     raise HTTPException(503, f'Text inference failed. Retry with the same input. Request {request_id}.') from exc
-        if live_evidence:
-            ev=evidence(text)
-            # Headlines are not a full-document plagiarism corpus.
-        if mode in ('text','all'): overlap=plagiarism(text,refs)
-        else: overlap=None
-    else: overlap=None
     if raw:
         suffix=Path(filename).suffix.lower()
         if suffix in IMAGE_TYPES:
@@ -758,8 +818,29 @@ def execute(mode,text,url,raw,filename,reference_text,live_evidence,save=True,dr
                 im.verify()
             if mode not in ('image','all','news'): raise ValueError('Select image or combined analysis for an image file.')
             from vision_context import describe_image
-            vision = describe_image(raw)
-            signals.extend([image_signal('image_ai',raw),image_signal('image_manipulation',raw)])
+            single_image = mode == 'image' and v6_primary()
+            vision = {} if single_image else describe_image(raw)
+            if v6_primary():
+                from image_v6 import classify, UnsupportedImage
+                if disabled('image_ai'):
+                    raise HTTPException(503, 'The V6 image detector is disabled.')
+                with analysis_stage(request_id, 'image_v6', timings):
+                    try:
+                        signals.append(classify(raw))
+                    except UnsupportedImage:
+                        raise
+                    except Exception as exc:
+                        raise HTTPException(503, f'V6 inference failed. Request {request_id}.') from exc
+            elif v53_primary() and not disabled('image_ai'):
+                with analysis_stage(request_id,'image_v53',timings):
+                    try:
+                        signals.append(image_review.primary_signal(raw))
+                    except Exception as exc:
+                        raise HTTPException(503,f'Image detector V5.3 could not run. Retry or check local model files. Request {request_id}.') from exc
+            else:
+                signals.append(image_signal('image_ai',raw))
+            if not single_image:
+                signals.append(image_signal('image_manipulation',raw))
             if text and mode in ('all','news'):
                 signals.append(paired_news_signal(text,raw))
         elif suffix in AUDIO_TYPES | VIDEO_TYPES:
@@ -772,52 +853,139 @@ def execute(mode,text,url,raw,filename,reference_text,live_evidence,save=True,dr
                 if suffix == '.m4a':
                     from transcription import decode_phone_recording
                     path = decode_phone_recording(path)
-                if task == 'audio':
+                if voice:
+                    if disabled('audio'):
+                        raise HTTPException(503, 'Speech detection is disabled.')
+                    from voice_generation import classify
+                    import soundfile as sf
+                    conversion_result = None
+                    with analysis_stage(request_id, 'voice_generation', timings):
+                        try:
+                            media_result = classify(path)
+                        except (sf.LibsndfileError, ValueError) as exc:
+                            raise HTTPException(400,'Cannot read the speech samples. Try exporting a clear WAV recording.') from exc
+                        except Exception as exc:
+                            raise HTTPException(503,f'Voice model unavailable. Request {request_id}.') from exc
+                elif task == 'audio':
                     media_result, conversion_result = audio_signals(path)
+                elif generation:
+                    if disabled('video'):
+                        raise HTTPException(503, 'Video analysis is disabled.')
+                    from video_generation import classify, VideoInputError
+                    conversion_result = None
+                    with analysis_stage(request_id, 'video_generation', timings):
+                        try:
+                            media_result = classify(path)
+                        except VideoInputError as exc:
+                            raise HTTPException(400, str(exc)) from exc
+                        except Exception as exc:
+                            raise HTTPException(503, f'Video model unavailable. Retry or check the installed weights. Request {request_id}.') from exc
                 else:
                     media_result, conversion_result = video_signal(path), None
-                if task == 'video' and mode == 'news':
+                if task == 'video' and mode in ('news','all'):
                     from transcription import transcript_video
                     media_result['transcript'] = transcript_video(path)
                 signals.append(media_result)
-                signals.append(edit_signal(path,'audio_edits' if task=='audio' else 'video_edits'))
+                if not generation and not voice:
+                    signals.append(edit_signal(path,'audio_edits' if task=='audio' else 'video_edits'))
                 if conversion_result is not None:
                     signals.append(conversion_result)
-                spoken = media_result.get('transcript', {}).get('text')
-                if spoken:
+                spoken = media_result.get('transcript', {}).get('text') or ''
+                if spoken and mode in ('news','all'):
                     news = text_signal('fake_news', spoken)
                     news['name'] = 'Transcript news credibility'
                     signals.append(news)
-                    if live_evidence and not text:
-                        ev = evidence(spoken)
-        else: raise ValueError('Unsupported file. Use TXT, DOCX, PDF, JPG, PNG, WEBP, M4A, WAV, FLAC, OGG, MP4, WEBM or MOV.')
+        else: raise ValueError('Unsupported file. Use TXT, DOCX, PDF, JPG, PNG, WEBP, M4A, MP3, WAV, FLAC, OGG, MP4, WEBM or MOV.')
+    evidence_text = text if mode in ('news','text','all') or (mode=='image' and input_kind=='image') else ''
+    if spoken and mode in ('news','all'):
+        evidence_text = '\n'.join(filter(None,(evidence_text,spoken)))
+    if live_evidence and evidence_text:
+        with analysis_stage(request_id, 'evidence_retrieval', timings):
+            ev = evidence(evidence_text)
+        if spoken and mode in ('news','all'):
+            # An ASR excerpt has limited coverage and can omit or mistranscribe claims.
+            ev['coverage_limited'] = True
+            ev['transcript_used'] = True
+        refs.extend(dict(title=r['title'],url=r['url'],text=r['passage']) for r in ev['items']
+                    if r.get('passage') and r.get('link_status') == 'retrieved' and r.get('comparison'))
+    overlap = plagiarism(text,refs) if text and mode in ('text','all') else None
     if not signals and overlap is None: raise ValueError('Add text, a supported file or a public article URL.')
-    active=[s for s in signals if s['status']=='analyzed']
-    risky=[s['name'] for s in active if s['probability']>=.65 and s['verdict']!='Experimental score']
-    # These are different targets; averaging authorship and truth probabilities is invalid.
-    verdict='Review recommended' if risky else 'Inconclusive' if active else 'Analysis unavailable'
+    research_dir = os.getenv('CLAIMVEN_RESEARCH_HEADS')
+    if research_dir and not (generation or voice) and not cloud_accounts.on_vercel() and not (input_kind=='image' and v6_primary()):
+        from research_worker import compare
+        primary = {'image':'image_ai','audio':'audio','video':'video','text':'ai_text'}[input_kind]
+        if any(s['id']==primary and s['status']=='analyzed' for s in signals) and not disabled('research_'+input_kind):
+            with analysis_stage(request_id,'research_comparison',timings):
+                signals.append(compare(research_dir,input_kind,text.encode() if input_kind=='text' else raw))
     result={'id':uuid.uuid4().hex,'created_at':datetime.now(timezone.utc).isoformat(),'mode':mode,
-        'title':(text[:110] or filename or url),'verdict':verdict,'signals':signals,'evidence':ev,'plagiarism':overlap,
+        'title':(text[:110] or filename or url),'signals':signals,'evidence':ev,'plagiarism':overlap,
         'reference_comparison':compare_claim(text, re.split(r'(?<=[.!?])\s+|\n+',reference_text)) if reference_text and mode in ('news','all','text') else None,
-        'source':source_info(url),'summary':('Higher-risk signals: '+', '.join(risky)+'.' if risky else 'No conclusion about authenticity can be established from the available signals.'),
+        'source':source_info(url),
         'fusion':{'method':'explainable decision policy','probability':None,
             'note':'Scores measure different tasks and are kept separate. A title and image supplied together receive a separate learned Fakeddit score. Other detector outputs retain their individual meanings.'},
         'limitations':['Automated scores are research signals and can be wrong.','AI-generated content may be factual; human-written content may be false.',
             'Evidence headlines are not proof of support or contradiction.'],
         'elapsed_seconds':round(time.monotonic()-started,2), 'input_kind': input_kind, 'saved': save}
     from report_findings import findings
+    if voice:
+        result['fusion'] = dict(method='median_speech_score',probability=None,
+                                note='W2V2-AASIST checks up to five short samples. Each usable sample has equal weight.')
+        result['limitations'] = ['Intended for spoken voice. Short edits may fall between samples. Speaker identity is unverified.']
+        if suffix == '.m4a':
+            result['limitations'].append('M4A decoding covers up to the first two minutes.')
+    if generation:
+        result['fusion'] = dict(method='median_frame_logit', probability=None,
+                                note='One video classifier scores each sampled frame. The middle score determines the clip prediction.')
+        result['limitations'] = ['Only the center square of each sampled frame was examined.',
+                                 'This check estimates visual generation. It cannot establish the truth of a caption or the origin of the audio.']
     if raw and input_kind in ('image','video','audio'):
+        from content_credentials import inspect
+        result['provenance'] = inspect(raw,Path(filename).suffix.lower())
         match = media_reference(raw, input_kind)
         result['media_reference'] = match
         if match:
             ev['items'].insert(0, match)
+    if input_kind == 'image':
+        result['image_metadata'] = image_review.metadata(raw)
     result['findings'] = findings(result, text)
     if input_kind == 'image':
         result['vision'] = vision
+        result['limitations'].append('JPEG recompression can hide edit traces. The manipulation check cannot reliably identify face swaps.')
+        if mode=='image' and text:
+            result['caption_check'] = {'requested':bool(live_evidence),'scope':'Caption evidence is independent of the image generation score.'}
+        if not result.get('media_reference'):
+            try:
+                lead=image_review.lookup(raw,media_sources())
+            except (ImportError,OSError,ValueError):
+                result['visual_lookup']='unavailable'
+            else:
+                result['visual_lookup']='similar' if lead else 'no_match'
+                if lead:
+                    ev['items'].append(lead)
+        else:
+            result['visual_lookup']='exact'
+        if image_web_search and mode=='image' and cloud_accounts.SESSION.get():
+            with analysis_stage(request_id,'reverse_image_search',timings):
+                status,leads=image_review.web_matches(raw)
+            result['web_lookup']=status
+            ev['items'].extend(leads)
+        if not (v53_primary() or v6_primary()) and not cloud_accounts.on_vercel() and not disabled('research_image'):
+            with analysis_stage(request_id,'image_research',timings):
+                research=image_review.research(raw)
+                if research:
+                    result['image_research']=research
     result.update(request_id=request_id, stage_ms=dict(timings))
-    if mode != 'all':
-        result['summary'] = result['findings']['reason']
-        result['verdict'] = result['findings']['classification']
+    result['summary'] = result['findings']['reason']
+    result['verdict'] = result['findings']['classification']
+    from evidence_envelope import build_envelopes
+    for row in signals:
+        task = row['id']
+        if task in TASKS and row.get('status') == 'analyzed' and not row.get('revision'):
+            path = ROOT/'models/public'/task/('model.joblib' if uses_joblib(task) else 'model.pt')
+            if path.is_file():
+                row['revision'] = checkpoint_digest(path, path.stat().st_mtime_ns)
+    result['evidence_envelopes'] = build_envelopes(result)
+    result['evidence_schema_version'] = 1
     if save:
         try:
             with analysis_stage(request_id, 'history_save', timings):
@@ -861,30 +1029,78 @@ def extract_document(raw,filename):
 @router.get('/models')
 def models():
     auxiliary = []
-    for key in ('evidence_stance', 'tamper_mask'):
+    for key in ('tamper_mask',):
         folder = ROOT / 'models/public' / key
         if (folder/'report.json').exists() and (folder/'model.joblib').exists():
             auxiliary.append({'id':key, 'report':json.loads((folder/'report.json').read_text(encoding='utf-8'))})
-    return {'models':registry(),'auxiliary':auxiliary,'device':'CPU','legacy_synthetic_models_used':False}
+    from evidence_models import MODELS
+    auxiliary.append({'id':'evidence_stance','report':{'dataset':'MultiNLI',
+                      'architecture':'BART Large MNLI', 'scope':'Experimental passage relations'}})
+    providers = {key:{'repository':repo,'revision':rev,'loading':'optional local checkpoint'}
+                 for key,(repo,rev) in MODELS.items()}
+    return {'models':registry(),'auxiliary':auxiliary,'evidence_models':providers,
+            'device':'CPU','legacy_synthetic_models_used':False}
 
 @router.get('/datasets')
 def datasets():
     p=ROOT/'data/catalog.json'
     return json.loads(p.read_text(encoding='utf-8'))
 
+_jobs = {}
+
+
+def job_owner():
+    session = cloud_accounts.SESSION.get()
+    return ('cloud', session[0]) if session else ('local', OWNER.get())
+
+
+async def run_job(job, args):
+    try:
+        async with ANALYSIS_SLOTS:
+            job['status'] = 'running'
+            report = await run_in_threadpool(execute, *args)
+            if report.get('saved'):
+                job.update(status='completed', report_id=report['id'])
+            else:
+                job.update(status='save_failed', detail='History unavailable. Retry with synchronous analysis.')
+    except (ValueError, UnidentifiedImageError, OSError, ET.ParseError, BadZipFile):
+        job.update(status='failed', detail='Check the submitted file or text and try again.')
+    except Exception:
+        job.update(status='failed', detail='Analysis failed. Retry with the request ID.')
+    finally:
+        job.pop('task', None)
+        asyncio.get_running_loop().call_later(900, _jobs.pop, job['id'], None)
+
+
+@router.get('/jobs/{job_id}')
+async def job_status(job_id: str):
+    job = _jobs.get(job_id)
+    if not job or job['owner'] != job_owner():
+        raise HTTPException(404, 'Job not found.')
+    return {key:value for key,value in job.items() if key not in ('task','owner')}
+
+
+@router.post('/jobs')
 @router.post('/analyze')
 async def analyze(request:Request,mode:str=Form('all'),text:str=Form(''),url:str=Form(''),reference_text:str=Form(''),
                   live_evidence:bool=Form(False),file:UploadFile|None=File(None),
                   save:bool=Form(True),dropbox_url:str=Form(''),dropbox_name:str=Form(''),
-                  storage_path:str=Form(''), original_name:str=Form('')):
+                  storage_path:str=Form(''), original_name:str=Form(''),image_web_search:bool=Form(False),
+                  video_check:str=Form('auto'),audio_check:str=Form('auto')):
     request_id = getattr(request.state, 'analysis_id', None) or uuid.uuid4().hex
     if mode not in ('news','text','image','video','audio','all'): raise HTTPException(400,'Unknown detector mode.')
+    if audio_check not in ('auto','voice','edits') or (audio_check != 'auto' and mode != 'audio'):
+        raise HTTPException(400,'Choose a valid audio check.')
+    if video_check not in ('auto','generation','edits') or (video_check != 'auto' and mode != 'video'):
+        raise HTTPException(400, 'Choose a valid video check.')
     if len(text)>50000 or len(reference_text)>100000: raise HTTPException(413,'Text exceeds the supported length.')
     if max(len(url), len(dropbox_url)) > 4096:
         raise HTTPException(413,'The URL is too long.')
     if dropbox_url and (file or url or not Path(dropbox_name).suffix.lower() in FILE_TYPES):
         raise HTTPException(400,'Select one supported Dropbox file at a time.')
     ai_mode = mode in ('text','image','video','audio')
+    if image_web_search and (mode!='image' or not cloud_accounts.SESSION.get()):
+        raise HTTPException(403,'Sign in and select the image detector to use web image search.')
     limit = min(direct_upload_limit(), 20_000_000) if ai_mode else direct_upload_limit()
     if storage_path and (file or dropbox_url or url or not original_name or
                          Path(storage_path).suffix.lower() != Path(original_name).suffix.lower() or
@@ -895,6 +1111,23 @@ async def analyze(request:Request,mode:str=Form('all'),text:str=Form(''),url:str
         raise HTTPException(413, f'File exceeds the direct upload limit of {limit:,} bytes.')
     if cloud_accounts.on_vercel() and not cloud_accounts.SESSION.get():
         save = False
+    if request.url.path.endswith('/jobs'):
+        if cloud_accounts.on_vercel():
+            raise HTTPException(503, 'Background jobs require a persistent worker.')
+        if not save or not job_owner()[1]:
+            raise HTTPException(400, 'Jobs require an authenticated account and history enabled.')
+        if len(_jobs) >= 256 or sum('task' in j for j in _jobs.values()) >= 4:
+            raise HTTPException(429, 'Analysis queue full. Try again shortly.')
+        if storage_path:
+            raise HTTPException(400, 'Use direct analysis for stored uploads.')
+        filename = Path(file.filename or '').name if file else Path(dropbox_name).name
+        if file and not raw:
+            raise HTTPException(400, 'The selected file is empty.')
+        job = _jobs[request_id] = dict(id=request_id, status='queued', owner=job_owner())
+        args = (mode,text.strip(),url.strip(),raw,filename[:300],reference_text,
+                live_evidence,save,dropbox_url.strip(),request_id,image_web_search,video_check,audio_check)
+        job['task'] = asyncio.create_task(run_job(job, args))
+        return JSONResponse({'id': request_id, 'status': 'queued'}, status_code=202)
     try:
         async with ANALYSIS_SLOTS:
             filename = Path(file.filename or '').name if file else Path(dropbox_name).name
@@ -904,7 +1137,7 @@ async def analyze(request:Request,mode:str=Form('all'),text:str=Form(''),url:str
             if (file or storage_path) and not raw:
                 raise ValueError('The selected file is empty.')
             return await run_in_threadpool(execute,mode,text.strip(),url.strip(),raw,filename[:300],reference_text,
-                                           live_evidence,save,dropbox_url.strip(),request_id)
+                                          live_evidence,save,dropbox_url.strip(),request_id,image_web_search,video_check,audio_check)
     except (ValueError,UnidentifiedImageError,OSError,ET.ParseError,BadZipFile) as e:
         raise HTTPException(400,f'{e} Request {request_id}.') from e
 

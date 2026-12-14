@@ -1,0 +1,446 @@
+{
+  "model": "W2V2-AASIST",
+  "revision": "28cd1839f4b5c85ba7c5f09c2e12c3b1a835c4cc",
+  "checkpoint_sha256": "837169def567cd68d94f7b5a6bd7ef55a7b64ea9cec61364944bcb66521e92d3",
+  "n": 72,
+  "seconds": 69.5509237,
+  "scope": "Previously inspected In-the-Wild windows; ranking regression only",
+  "roc_auc": 0.9709090909090908,
+  "equal_error_rate": 0.09090909090909091,
+  "accuracy": null,
+  "qualification": "experimental; no calibrated deployment threshold",
+  "predictions": [
+    {
+      "id": "ITW_0",
+      "speaker": "Alec Guinness",
+      "label": 1,
+      "synthetic_ranking_score": 5.764109134674072
+    },
+    {
+      "id": "ITW_1",
+      "speaker": "Alec Guinness",
+      "label": 1,
+      "synthetic_ranking_score": 6.125053882598877
+    },
+    {
+      "id": "ITW_2",
+      "speaker": "Barack Obama",
+      "label": 1,
+      "synthetic_ranking_score": 5.9922685623168945
+    },
+    {
+      "id": "ITW_1381",
+      "speaker": "Bill Clinton",
+      "label": 1,
+      "synthetic_ranking_score": 5.756577014923096
+    },
+    {
+      "id": "ITW_1382",
+      "speaker": "Winston Churchill",
+      "label": 0,
+      "synthetic_ranking_score": 3.5259182453155518
+    },
+    {
+      "id": "ITW_1383",
+      "speaker": "Winston Churchill",
+      "label": 0,
+      "synthetic_ranking_score": 0.848044753074646
+    },
+    {
+      "id": "ITW_2762",
+      "speaker": "Barack Obama",
+      "label": 0,
+      "synthetic_ranking_score": -3.7833282947540283
+    },
+    {
+      "id": "ITW_2763",
+      "speaker": "Malcolm X",
+      "label": 0,
+      "synthetic_ranking_score": 5.6484246253967285
+    },
+    {
+      "id": "ITW_2764",
+      "speaker": "Christopher Hitchens",
+      "label": 0,
+      "synthetic_ranking_score": -1.1364651918411255
+    },
+    {
+      "id": "ITW_4144",
+      "speaker": "Christopher Hitchens",
+      "label": 1,
+      "synthetic_ranking_score": 6.205514907836914
+    },
+    {
+      "id": "ITW_4145",
+      "speaker": "Alec Guinness",
+      "label": 1,
+      "synthetic_ranking_score": 6.067817687988281
+    },
+    {
+      "id": "ITW_4146",
+      "speaker": "Donald Trump",
+      "label": 0,
+      "synthetic_ranking_score": -0.8110744953155518
+    },
+    {
+      "id": "ITW_5525",
+      "speaker": "Bernie Sanders",
+      "label": 0,
+      "synthetic_ranking_score": 2.601522207260132
+    },
+    {
+      "id": "ITW_5526",
+      "speaker": "Winston Churchill",
+      "label": 0,
+      "synthetic_ranking_score": -0.21185387670993805
+    },
+    {
+      "id": "ITW_5527",
+      "speaker": "Donald Trump",
+      "label": 0,
+      "synthetic_ranking_score": 3.112245559692383
+    },
+    {
+      "id": "ITW_6907",
+      "speaker": "Orson Welles",
+      "label": 1,
+      "synthetic_ranking_score": 6.163252353668213
+    },
+    {
+      "id": "ITW_6908",
+      "speaker": "Christopher Hitchens",
+      "label": 0,
+      "synthetic_ranking_score": -0.059561461210250854
+    },
+    {
+      "id": "ITW_6909",
+      "speaker": "Christopher Hitchens",
+      "label": 1,
+      "synthetic_ranking_score": 6.247709274291992
+    },
+    {
+      "id": "ITW_8288",
+      "speaker": "Ronald Reagan",
+      "label": 1,
+      "synthetic_ranking_score": 6.14474630355835
+    },
+    {
+      "id": "ITW_8289",
+      "speaker": "The Notorious B.I.G.",
+      "label": 1,
+      "synthetic_ranking_score": 6.078012943267822
+    },
+    {
+      "id": "ITW_8290",
+      "speaker": "Barack Obama",
+      "label": 0,
+      "synthetic_ranking_score": -3.9966723918914795
+    },
+    {
+      "id": "ITW_9670",
+      "speaker": "The Notorious B.I.G.",
+      "label": 0,
+      "synthetic_ranking_score": 5.508976936340332
+    },
+    {
+      "id": "ITW_9671",
+      "speaker": "Robert Kardashian",
+      "label": 0,
+      "synthetic_ranking_score": -2.7262935638427734
+    },
+    {
+      "id": "ITW_9672",
+      "speaker": "The Notorious B.I.G.",
+      "label": 1,
+      "synthetic_ranking_score": 5.926536560058594
+    },
+    {
+      "id": "ITW_11051",
+      "speaker": "Alec Guinness",
+      "label": 1,
+      "synthetic_ranking_score": 6.119889736175537
+    },
+    {
+      "id": "ITW_11052",
+      "speaker": "Alec Guinness",
+      "label": 0,
+      "synthetic_ranking_score": -0.030150670558214188
+    },
+    {
+      "id": "ITW_11053",
+      "speaker": "Barack Obama",
+      "label": 0,
+      "synthetic_ranking_score": 0.02153024822473526
+    },
+    {
+      "id": "ITW_12433",
+      "speaker": "Ayn Rand",
+      "label": 0,
+      "synthetic_ranking_score": 0.3878748416900635
+    },
+    {
+      "id": "ITW_12434",
+      "speaker": "Winston Churchill",
+      "label": 0,
+      "synthetic_ranking_score": -3.4454352855682373
+    },
+    {
+      "id": "ITW_12435",
+      "speaker": "Ayn Rand",
+      "label": 0,
+      "synthetic_ranking_score": 1.7431528568267822
+    },
+    {
+      "id": "ITW_13814",
+      "speaker": "Barack Obama",
+      "label": 0,
+      "synthetic_ranking_score": -4.833037853240967
+    },
+    {
+      "id": "ITW_13815",
+      "speaker": "Ayn Rand",
+      "label": 0,
+      "synthetic_ranking_score": 2.8758997917175293
+    },
+    {
+      "id": "ITW_13816",
+      "speaker": "Barack Obama",
+      "label": 0,
+      "synthetic_ranking_score": -1.4496302604675293
+    },
+    {
+      "id": "ITW_15196",
+      "speaker": "Donald Trump",
+      "label": 0,
+      "synthetic_ranking_score": 1.6817786693572998
+    },
+    {
+      "id": "ITW_15197",
+      "speaker": "Donald Trump",
+      "label": 0,
+      "synthetic_ranking_score": -1.7997922897338867
+    },
+    {
+      "id": "ITW_15198",
+      "speaker": "Barack Obama",
+      "label": 0,
+      "synthetic_ranking_score": -2.9935197830200195
+    },
+    {
+      "id": "ITW_16577",
+      "speaker": "Alexandria Ocasio-Cortez",
+      "label": 0,
+      "synthetic_ranking_score": 2.4120543003082275
+    },
+    {
+      "id": "ITW_16578",
+      "speaker": "Louis Farrakhan",
+      "label": 1,
+      "synthetic_ranking_score": 6.1044416427612305
+    },
+    {
+      "id": "ITW_16579",
+      "speaker": "Ayn Rand",
+      "label": 1,
+      "synthetic_ranking_score": 5.602948188781738
+    },
+    {
+      "id": "ITW_17959",
+      "speaker": "Louis Farrakhan",
+      "label": 0,
+      "synthetic_ranking_score": 1.623961091041565
+    },
+    {
+      "id": "ITW_17960",
+      "speaker": "Ayn Rand",
+      "label": 0,
+      "synthetic_ranking_score": 2.000354766845703
+    },
+    {
+      "id": "ITW_17961",
+      "speaker": "Barack Obama",
+      "label": 0,
+      "synthetic_ranking_score": 0.12809404730796814
+    },
+    {
+      "id": "ITW_19340",
+      "speaker": "Bernie Sanders",
+      "label": 0,
+      "synthetic_ranking_score": -2.904384136199951
+    },
+    {
+      "id": "ITW_19341",
+      "speaker": "Ayn Rand",
+      "label": 1,
+      "synthetic_ranking_score": 2.018876075744629
+    },
+    {
+      "id": "ITW_19342",
+      "speaker": "Donald Trump",
+      "label": 0,
+      "synthetic_ranking_score": -0.3340921998023987
+    },
+    {
+      "id": "ITW_20722",
+      "speaker": "Bernie Sanders",
+      "label": 0,
+      "synthetic_ranking_score": 1.8410199880599976
+    },
+    {
+      "id": "ITW_20723",
+      "speaker": "Ronald Reagan",
+      "label": 1,
+      "synthetic_ranking_score": 6.227548122406006
+    },
+    {
+      "id": "ITW_20724",
+      "speaker": "Donald Trump",
+      "label": 0,
+      "synthetic_ranking_score": -4.484354019165039
+    },
+    {
+      "id": "ITW_22103",
+      "speaker": "Winston Churchill",
+      "label": 1,
+      "synthetic_ranking_score": 5.9798583984375
+    },
+    {
+      "id": "ITW_22104",
+      "speaker": "Harry Truman",
+      "label": 0,
+      "synthetic_ranking_score": 0.5320865511894226
+    },
+    {
+      "id": "ITW_22105",
+      "speaker": "Donald Trump",
+      "label": 0,
+      "synthetic_ranking_score": -1.5809189081192017
+    },
+    {
+      "id": "ITW_23485",
+      "speaker": "Dwight Eisenhower",
+      "label": 0,
+      "synthetic_ranking_score": -1.7752262353897095
+    },
+    {
+      "id": "ITW_23486",
+      "speaker": "Louis Farrakhan",
+      "label": 0,
+      "synthetic_ranking_score": -0.8413847088813782
+    },
+    {
+      "id": "ITW_23487",
+      "speaker": "Ronald Reagan",
+      "label": 1,
+      "synthetic_ranking_score": 6.173321723937988
+    },
+    {
+      "id": "ITW_24866",
+      "speaker": "Malcolm X",
+      "label": 0,
+      "synthetic_ranking_score": 3.600619316101074
+    },
+    {
+      "id": "ITW_24867",
+      "speaker": "Donald Trump",
+      "label": 0,
+      "synthetic_ranking_score": -3.0218069553375244
+    },
+    {
+      "id": "ITW_24868",
+      "speaker": "Bernie Sanders",
+      "label": 0,
+      "synthetic_ranking_score": -4.084530830383301
+    },
+    {
+      "id": "ITW_26248",
+      "speaker": "Donald Trump",
+      "label": 0,
+      "synthetic_ranking_score": -0.694552481174469
+    },
+    {
+      "id": "ITW_26249",
+      "speaker": "Christopher Hitchens",
+      "label": 0,
+      "synthetic_ranking_score": -3.208535671234131
+    },
+    {
+      "id": "ITW_26250",
+      "speaker": "Donald Trump",
+      "label": 0,
+      "synthetic_ranking_score": 0.2109479159116745
+    },
+    {
+      "id": "ITW_27629",
+      "speaker": "Donald Trump",
+      "label": 0,
+      "synthetic_ranking_score": -4.714061260223389
+    },
+    {
+      "id": "ITW_27630",
+      "speaker": "Barack Obama",
+      "label": 0,
+      "synthetic_ranking_score": 1.3975629806518555
+    },
+    {
+      "id": "ITW_27631",
+      "speaker": "Bill Clinton",
+      "label": 1,
+      "synthetic_ranking_score": 3.821178674697876
+    },
+    {
+      "id": "ITW_29011",
+      "speaker": "Donald Trump",
+      "label": 0,
+      "synthetic_ranking_score": -3.161372423171997
+    },
+    {
+      "id": "ITW_29012",
+      "speaker": "2Pac",
+      "label": 0,
+      "synthetic_ranking_score": 5.919591903686523
+    },
+    {
+      "id": "ITW_29013",
+      "speaker": "Christopher Hitchens",
+      "label": 1,
+      "synthetic_ranking_score": 6.198421955108643
+    },
+    {
+      "id": "ITW_30392",
+      "speaker": "Milton Friedman",
+      "label": 0,
+      "synthetic_ranking_score": -0.2782871723175049
+    },
+    {
+      "id": "ITW_30393",
+      "speaker": "Bill Clinton",
+      "label": 1,
+      "synthetic_ranking_score": 1.4194880723953247
+    },
+    {
+      "id": "ITW_30394",
+      "speaker": "Ronald Reagan",
+      "label": 1,
+      "synthetic_ranking_score": 6.033573150634766
+    },
+    {
+      "id": "ITW_31774",
+      "speaker": "Boris Johnson",
+      "label": 0,
+      "synthetic_ranking_score": -1.188941240310669
+    },
+    {
+      "id": "ITW_31775",
+      "speaker": "Donald Trump",
+      "label": 0,
+      "synthetic_ranking_score": 2.251389265060425
+    },
+    {
+      "id": "ITW_31776",
+      "speaker": "Donald Trump",
+      "label": 0,
+      "synthetic_ranking_score": -2.8401296138763428
+    }
+  ]
+}

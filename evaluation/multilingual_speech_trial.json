@@ -1,0 +1,371 @@
+{
+  "dataset": "SpeechAntiSpoofingBenchmarks/CVoiceFake_small",
+  "revision": "d8fb5a7c63609c0678442fb0193c3d21ac7c9ec0",
+  "cohort": "Fixed viewer offsets. English plus four other languages.",
+  "n": 80,
+  "ids": [
+    "CVF_de_Bonafide_common_voice_de_38060761",
+    "CVF_de_Bonafide_common_voice_de_38060762",
+    "CVF_de_Bonafide_common_voice_de_38060763",
+    "CVF_de_Bonafide_common_voice_de_38060764",
+    "CVF_de_Bonafide_common_voice_de_38376107",
+    "CVF_de_Bonafide_common_voice_de_38376118",
+    "CVF_de_Bonafide_common_voice_de_38376119",
+    "CVF_de_Bonafide_common_voice_de_38376120",
+    "CVF_de_vctk_multi_band_melgan.v2_generated_common_voice_de_38194304_Gen",
+    "CVF_de_vctk_multi_band_melgan.v2_generated_common_voice_de_38194305_Gen",
+    "CVF_de_vctk_multi_band_melgan.v2_generated_common_voice_de_38194306_Gen",
+    "CVF_de_vctk_multi_band_melgan.v2_generated_common_voice_de_38194307_Gen",
+    "CVF_de_vctk_style_melgan.v1_generated_common_voice_de_38318094_Gen",
+    "CVF_de_vctk_style_melgan.v1_generated_common_voice_de_38318095_Gen",
+    "CVF_de_vctk_style_melgan.v1_generated_common_voice_de_38318101_Gen",
+    "CVF_de_vctk_style_melgan.v1_generated_common_voice_de_38318102_Gen",
+    "CVF_en_Bonafide_common_voice_en_36730492",
+    "CVF_en_Bonafide_common_voice_en_36730495",
+    "CVF_en_Bonafide_common_voice_en_36730497",
+    "CVF_en_Bonafide_common_voice_en_36730505",
+    "CVF_en_Bonafide_common_voice_en_36835923",
+    "CVF_en_Bonafide_common_voice_en_36836378",
+    "CVF_en_Bonafide_common_voice_en_36836382",
+    "CVF_en_Bonafide_common_voice_en_36836403",
+    "CVF_en_griffin_lim_generated_common_voice_en_36969974_Gen",
+    "CVF_en_griffin_lim_generated_common_voice_en_36970119_Gen",
+    "CVF_en_griffin_lim_generated_common_voice_en_36970120_Gen",
+    "CVF_en_griffin_lim_generated_common_voice_en_36970854_Gen",
+    "CVF_en_vctk_style_melgan.v1_generated_common_voice_en_35579098_Gen",
+    "CVF_en_vctk_style_melgan.v1_generated_common_voice_en_35582639_Gen",
+    "CVF_en_vctk_style_melgan.v1_generated_common_voice_en_35587321_Gen",
+    "CVF_en_vctk_style_melgan.v1_generated_common_voice_en_35587601_Gen",
+    "CVF_fr_Bonafide_common_voice_fr_38338146",
+    "CVF_fr_Bonafide_common_voice_fr_38338147",
+    "CVF_fr_Bonafide_common_voice_fr_38338148",
+    "CVF_fr_Bonafide_common_voice_fr_38338149",
+    "CVF_fr_Bonafide_common_voice_fr_38401792",
+    "CVF_fr_Bonafide_common_voice_fr_38401793",
+    "CVF_fr_Bonafide_common_voice_fr_38401794",
+    "CVF_fr_Bonafide_common_voice_fr_38401795",
+    "CVF_fr_vctk_multi_band_melgan.v2_generated_common_voice_fr_38209230_Gen",
+    "CVF_fr_vctk_multi_band_melgan.v2_generated_common_voice_fr_38209231_Gen",
+    "CVF_fr_vctk_multi_band_melgan.v2_generated_common_voice_fr_38209232_Gen",
+    "CVF_fr_vctk_multi_band_melgan.v2_generated_common_voice_fr_38209233_Gen",
+    "CVF_fr_world_generated_common_voice_fr_38278903_Gen",
+    "CVF_fr_world_generated_common_voice_fr_38278936_Gen",
+    "CVF_fr_world_generated_common_voice_fr_38278937_Gen",
+    "CVF_fr_world_generated_common_voice_fr_38278938_Gen",
+    "CVF_it_Bonafide_common_voice_it_38398366",
+    "CVF_it_Bonafide_common_voice_it_38398367",
+    "CVF_it_Bonafide_common_voice_it_38398368",
+    "CVF_it_Bonafide_common_voice_it_38398369",
+    "CVF_it_griffin_lim_generated_common_voice_it_38051125_Gen",
+    "CVF_it_griffin_lim_generated_common_voice_it_38051126_Gen",
+    "CVF_it_griffin_lim_generated_common_voice_it_38051127_Gen",
+    "CVF_it_griffin_lim_generated_common_voice_it_38051130_Gen",
+    "CVF_it_vctk_multi_band_melgan.v2_generated_common_voice_it_38168628_Gen",
+    "CVF_it_vctk_multi_band_melgan.v2_generated_common_voice_it_38168637_Gen",
+    "CVF_it_vctk_multi_band_melgan.v2_generated_common_voice_it_38168638_Gen",
+    "CVF_it_vctk_multi_band_melgan.v2_generated_common_voice_it_38168640_Gen",
+    "CVF_it_vctk_parallel_wavegan.v1_generated_common_voice_it_38391929_Gen",
+    "CVF_it_vctk_parallel_wavegan.v1_generated_common_voice_it_38398295_Gen",
+    "CVF_it_vctk_parallel_wavegan.v1_generated_common_voice_it_38398296_Gen",
+    "CVF_it_vctk_parallel_wavegan.v1_generated_common_voice_it_38398297_Gen",
+    "CVF_zh-CN_Bonafide_common_voice_zh-CN_37136195",
+    "CVF_zh-CN_Bonafide_common_voice_zh-CN_37136201",
+    "CVF_zh-CN_Bonafide_common_voice_zh-CN_37136202",
+    "CVF_zh-CN_Bonafide_common_voice_zh-CN_37136203",
+    "CVF_zh-CN_Bonafide_common_voice_zh-CN_37239275",
+    "CVF_zh-CN_Bonafide_common_voice_zh-CN_37239276",
+    "CVF_zh-CN_Bonafide_common_voice_zh-CN_37239277",
+    "CVF_zh-CN_Bonafide_common_voice_zh-CN_37239278",
+    "CVF_zh-CN_vctk_multi_band_melgan.v2_generated_common_voice_zh-CN_36656695_Gen",
+    "CVF_zh-CN_vctk_multi_band_melgan.v2_generated_common_voice_zh-CN_36656696_Gen",
+    "CVF_zh-CN_vctk_multi_band_melgan.v2_generated_common_voice_zh-CN_36656702_Gen",
+    "CVF_zh-CN_vctk_multi_band_melgan.v2_generated_common_voice_zh-CN_36656703_Gen",
+    "CVF_zh-CN_vctk_style_melgan.v1_generated_common_voice_zh-CN_36915952_Gen",
+    "CVF_zh-CN_vctk_style_melgan.v1_generated_common_voice_zh-CN_36915954_Gen",
+    "CVF_zh-CN_vctk_style_melgan.v1_generated_common_voice_zh-CN_36915960_Gen",
+    "CVF_zh-CN_vctk_style_melgan.v1_generated_common_voice_zh-CN_36915961_Gen"
+  ],
+  "per_language": {
+    "de": {
+      "spectral": {
+        "n": 16,
+        "confusion": [
+          [
+            0,
+            8
+          ],
+          [
+            0,
+            8
+          ]
+        ],
+        "accuracy": 0.5,
+        "precision": 0.5,
+        "recall": 1.0,
+        "specificity": 0.0,
+        "false_positive_rate": 1.0,
+        "false_negative_rate": 0.0,
+        "f1": 0.6666666666666666,
+        "roc_auc": 0.09375,
+        "average_precision": 0.3544261294261294,
+        "brier": 0.49999650014560804,
+        "ece_10": 0.4999874356874334,
+        "coverage_at_10_90": 1.0,
+        "human_flag_rate_at_90": 1.0,
+        "ai_recall_at_90": 1.0
+      },
+      "aasist": {
+        "n": 16,
+        "confusion": [
+          [
+            6,
+            2
+          ],
+          [
+            8,
+            0
+          ]
+        ],
+        "accuracy": 0.375,
+        "precision": 0.0,
+        "recall": 0.0,
+        "specificity": 0.75,
+        "false_positive_rate": 0.25,
+        "false_negative_rate": 1.0,
+        "f1": 0.0,
+        "roc_auc": 0.234375,
+        "average_precision": 0.3947646103896104,
+        "brier": 0.5661201240964342,
+        "ece_10": 0.5626616482945792,
+        "coverage_at_10_90": 0.75,
+        "human_flag_rate_at_90": 0.125,
+        "ai_recall_at_90": 0.0
+      }
+    },
+    "en": {
+      "spectral": {
+        "n": 16,
+        "confusion": [
+          [
+            0,
+            8
+          ],
+          [
+            0,
+            8
+          ]
+        ],
+        "accuracy": 0.5,
+        "precision": 0.5,
+        "recall": 1.0,
+        "specificity": 0.0,
+        "false_positive_rate": 1.0,
+        "false_negative_rate": 0.0,
+        "f1": 0.6666666666666666,
+        "roc_auc": 0.140625,
+        "average_precision": 0.36569264069264074,
+        "brier": 0.49999329597301967,
+        "ece_10": 0.49996824339484036,
+        "coverage_at_10_90": 1.0,
+        "human_flag_rate_at_90": 1.0,
+        "ai_recall_at_90": 1.0
+      },
+      "aasist": {
+        "n": 16,
+        "confusion": [
+          [
+            5,
+            3
+          ],
+          [
+            6,
+            2
+          ]
+        ],
+        "accuracy": 0.4375,
+        "precision": 0.4,
+        "recall": 0.25,
+        "specificity": 0.625,
+        "false_positive_rate": 0.375,
+        "false_negative_rate": 0.75,
+        "f1": 0.3076923076923077,
+        "roc_auc": 0.390625,
+        "average_precision": 0.45578102453102454,
+        "brier": 0.5656287065375656,
+        "ece_10": 0.5904242969178313,
+        "coverage_at_10_90": 0.875,
+        "human_flag_rate_at_90": 0.375,
+        "ai_recall_at_90": 0.125
+      }
+    },
+    "fr": {
+      "spectral": {
+        "n": 16,
+        "confusion": [
+          [
+            0,
+            8
+          ],
+          [
+            0,
+            8
+          ]
+        ],
+        "accuracy": 0.5,
+        "precision": 0.5,
+        "recall": 1.0,
+        "specificity": 0.0,
+        "false_positive_rate": 1.0,
+        "false_negative_rate": 0.0,
+        "f1": 0.6666666666666666,
+        "roc_auc": 0.46875,
+        "average_precision": 0.5705544455544456,
+        "brier": 0.49997822134812625,
+        "ece_10": 0.4999648377696173,
+        "coverage_at_10_90": 1.0,
+        "human_flag_rate_at_90": 1.0,
+        "ai_recall_at_90": 1.0
+      },
+      "aasist": {
+        "n": 16,
+        "confusion": [
+          [
+            8,
+            0
+          ],
+          [
+            4,
+            4
+          ]
+        ],
+        "accuracy": 0.75,
+        "precision": 1.0,
+        "recall": 0.5,
+        "specificity": 1.0,
+        "false_positive_rate": 0.0,
+        "false_negative_rate": 0.5,
+        "f1": 0.6666666666666666,
+        "roc_auc": 0.59375,
+        "average_precision": 0.7566506410256411,
+        "brier": 0.2660206337166917,
+        "ece_10": 0.2873797570282477,
+        "coverage_at_10_90": 0.875,
+        "human_flag_rate_at_90": 0.0,
+        "ai_recall_at_90": 0.5
+      }
+    },
+    "it": {
+      "spectral": {
+        "n": 16,
+        "confusion": [
+          [
+            0,
+            4
+          ],
+          [
+            0,
+            12
+          ]
+        ],
+        "accuracy": 0.75,
+        "precision": 0.75,
+        "recall": 1.0,
+        "specificity": 0.0,
+        "false_positive_rate": 1.0,
+        "false_negative_rate": 0.0,
+        "f1": 0.8571428571428571,
+        "roc_auc": 0.75,
+        "average_precision": 0.9331349206349205,
+        "brier": 0.24998405859158143,
+        "ece_10": 0.2499520586235625,
+        "coverage_at_10_90": 1.0,
+        "human_flag_rate_at_90": 1.0,
+        "ai_recall_at_90": 1.0
+      },
+      "aasist": {
+        "n": 16,
+        "confusion": [
+          [
+            0,
+            4
+          ],
+          [
+            5,
+            7
+          ]
+        ],
+        "accuracy": 0.4375,
+        "precision": 0.6363636363636364,
+        "recall": 0.5833333333333334,
+        "specificity": 0.0,
+        "false_positive_rate": 1.0,
+        "false_negative_rate": 0.4166666666666667,
+        "f1": 0.6086956521739131,
+        "roc_auc": 0.08333333333333333,
+        "average_precision": 0.5891617641617641,
+        "brier": 0.5199554547680934,
+        "ece_10": 0.5309539879199292,
+        "coverage_at_10_90": 0.9375,
+        "human_flag_rate_at_90": 1.0,
+        "ai_recall_at_90": 0.5833333333333334
+      }
+    },
+    "zh-CN": {
+      "spectral": {
+        "n": 16,
+        "confusion": [
+          [
+            0,
+            8
+          ],
+          [
+            0,
+            8
+          ]
+        ],
+        "accuracy": 0.5,
+        "precision": 0.5,
+        "recall": 1.0,
+        "specificity": 0.0,
+        "false_positive_rate": 1.0,
+        "false_negative_rate": 0.0,
+        "f1": 0.6666666666666666,
+        "roc_auc": 0.625,
+        "average_precision": 0.6323232323232323,
+        "brier": 0.4998432667569782,
+        "ece_10": 0.4999157442410631,
+        "coverage_at_10_90": 1.0,
+        "human_flag_rate_at_90": 1.0,
+        "ai_recall_at_90": 1.0
+      },
+      "aasist": {
+        "n": 16,
+        "confusion": [
+          [
+            4,
+            4
+          ],
+          [
+            8,
+            0
+          ]
+        ],
+        "accuracy": 0.25,
+        "precision": 0.0,
+        "recall": 0.0,
+        "specificity": 0.5,
+        "false_positive_rate": 0.5,
+        "false_negative_rate": 1.0,
+        "f1": 0.0,
+        "roc_auc": 0.171875,
+        "average_precision": 0.3739801864801865,
+        "brier": 0.729549877160506,
+        "ece_10": 0.7387317362395152,
+        "coverage_at_10_90": 1.0,
+        "human_flag_rate_at_90": 0.5,
+        "ai_recall_at_90": 0.0
+      }
+    }
+  },
+  "scope": "Small research sample. Checkpoint and calibration were frozen before download. Per-language sample counts are too small for release claims."
+}

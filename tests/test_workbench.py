@@ -33,12 +33,45 @@ def test_registry_excludes_legacy_synthetic_models(client):
     assert {m['id'] for m in r['models']}==set(w.TASKS)
     for m in r['models']:
         if m['status']=='ready':
-            assert m['report']['trained_from_scratch'] is True
+            if ((m['id']=='image_ai' and m.get('version') in ('5.3','6')) or
+                    (m['id']=='video' and m.get('version')=='gpttrace-v8-3') or
+                    (m['id']=='audio' and m.get('version')=='w2v2-aasist-itw-1')):
+                assert m['report']['trained_from_scratch'] is False
+                assert m['qualification']=='experimental'
+            else:
+                assert m['report']['trained_from_scratch'] is True
             assert m['report']['synthetic'] is False
 
 def test_empty_submission_and_wrong_mode(client):
     assert client.post('/api/v2/analyze',data={'mode':'all','live_evidence':'false'}).status_code==400
     assert client.post('/api/v2/analyze',data={'mode':'unknown'}).status_code==400
+
+
+def test_jobs_are_private_and_use_existing_history(tmp_path, monkeypatch, client):
+    import time
+    from accounts import provision
+    path = tmp_path/'accounts.db'
+    monkeypatch.setenv('VERITAS_ACCOUNTS_FILE', str(path))
+    monkeypatch.setenv('CLAIMVEN_DISABLED_TASKS','ai_text')
+    monkeypatch.setattr(w.cloud_accounts,'settings',lambda: None)
+    owner, other = [{'Authorization':'Bearer '+provision(path,name)} for name in ('alice','bob')]
+    with client:
+        payload = dict(mode='text',text='Example submission')
+        assert client.post('/api/v2/jobs',headers=owner,data=dict(payload,save='false')).status_code == 400
+        response = client.post('/api/v2/jobs',headers=owner,data=payload)
+        assert response.status_code == 202
+        url = '/api/v2/jobs/'+response.json()['id']
+        for _ in range(100):
+            status = client.get(url,headers=owner).json()
+            if status['status'] == 'completed':
+                break
+            time.sleep(.02)
+        assert status['status'] == 'completed'
+        assert client.get(url,headers=other).status_code == 404
+        assert 'owner' not in status and 'text' not in status
+        report_url = '/api/v2/reports/'+status['report_id']
+        assert client.get(report_url,headers=other).status_code == 404
+        assert client.get(report_url,headers=owner).json()['signals'][0]['status'] == 'disabled'
 
 def test_history_round_trip_does_not_invent_fusion(client,monkeypatch):
     monkeypatch.setattr(w,'text_signal',lambda task,text:w.signal(task,.85,'Fixture score for API contract test.'))
@@ -46,7 +79,7 @@ def test_history_round_trip_does_not_invent_fusion(client,monkeypatch):
     r=client.post('/api/v2/analyze',data={'mode':'all','text':text,'live_evidence':'false'})
     assert r.status_code==200,r.text
     data=r.json();assert data['fusion']['probability'] is None
-    assert data['verdict']=='Review recommended'
+    assert data['verdict']=='Insufficient evidence'
     assert data['evidence']['items']==[]
     assert client.get('/api/v2/history').json()['items'][0]['id']==data['id']
     assert client.get('/api/v2/reports/'+data['id']).json()==data
@@ -54,6 +87,7 @@ def test_history_round_trip_does_not_invent_fusion(client,monkeypatch):
     assert client.get('/api/v2/reports/'+data['id']).status_code==404
 
 def test_missing_audio_has_no_fabricated_score(client,monkeypatch):
+    monkeypatch.setenv('CLAIMVEN_AUDIO_PRIMARY','legacy')
     import soundfile as sf
     monkeypatch.setattr(w,'artifact',lambda task:None)
     fixture = io.BytesIO()
@@ -156,7 +190,8 @@ def test_account_histories_and_legacy_rows_are_isolated(client,tmp_path,monkeypa
     assert client.delete('/api/v2/reports/'+item,headers=users[1]).status_code==404
     assert client.get('/api/v2/reports/'+item,headers=users[0]).status_code==200
 
-def test_paired_analysis_keeps_localization_and_joint_score_distinct(client):
+def test_paired_analysis_keeps_localization_and_joint_score_distinct(client,monkeypatch):
+    monkeypatch.setenv('CLAIMVEN_IMAGE_PRIMARY','legacy')
     image=io.BytesIO()
     Image.new('RGB',(40,40),(63,70,80)).save(image,format='PNG')
     result=client.post('/api/v2/analyze',data={'mode':'all','text':'An image of the public meeting.',
@@ -181,6 +216,7 @@ def test_primary_evidence_survives_news_feed_failure(monkeypatch):
     def fail(query):raise OSError('Offline')
     monkeypatch.setattr(w,'published_fact_checks',primary)
     monkeypatch.setattr(w,'google_headlines',fail)
+    monkeypatch.setattr(w,'encyclopedia_search',fail)
     result=w.evidence('The city council approved the bridge repairs.')
     assert result['status']=='retrieved'
     assert result['items'][0]['comparison']['passage']==result['items'][0]['passage']
@@ -200,7 +236,7 @@ def test_audio_edit_checkpoint_upload_returns_bounded_intervals(client):
     import soundfile as sf
     audio=io.BytesIO()
     sf.write(audio,np.zeros(8000,dtype=np.float32),16000,format='WAV')
-    response=client.post('/api/v2/analyze',data={'mode':'audio','live_evidence':'false'},
+    response=client.post('/api/v2/analyze',data={'mode':'audio','audio_check':'edits','live_evidence':'false'},
                          files={'file':('test.wav',audio.getvalue(),'audio/wav')})
     assert response.status_code==200,response.text[:200]
     signals={s['id']:s for s in response.json()['signals']}
@@ -215,7 +251,7 @@ def test_video_edits_are_reported_independently(client,tmp_path):
     assert writer.isOpened()
     for idx in range(24):writer.write(np.full((64,64,3),idx*10,dtype=np.uint8))
     writer.release()
-    response=client.post('/api/v2/analyze',data={'mode':'video','live_evidence':'false'},
+    response=client.post('/api/v2/analyze',data={'mode':'video','video_check':'edits','live_evidence':'false'},
                          files={'file':('fixture.avi',path.read_bytes(),'video/x-msvideo')})
     assert response.status_code==200,response.text[:200]
     signals={s['id']:s for s in response.json()['signals']}
@@ -299,6 +335,10 @@ def test_production_cloud_storage_fails_closed_when_unconfigured(client,monkeypa
     }),
 ])
 def test_public_samples(client, monkeypatch, mode, text_file, media, expected):
+    # Exercise the bundled public checkpoints independent of local research weights.
+    monkeypatch.setenv('CLAIMVEN_IMAGE_PRIMARY','legacy')
+    monkeypatch.setenv('CLAIMVEN_VIDEO_PRIMARY','legacy')
+    monkeypatch.setenv('CLAIMVEN_AUDIO_PRIMARY','legacy')
     samples = ROOT / "tests" / "samples"
     data = {"mode": mode}
     if text_file:
@@ -341,16 +381,16 @@ def test_vercel_guest_mode_does_not_save_reports(client, monkeypatch):
 
 def test_news_rating_requires_agreeing_published_claim_reviews(client,monkeypatch):
     monkeypatch.setattr(w, 'text_signal', lambda *args: w.signal('fake_news', .99, 'Pattern score'))
-    ratings = []
-    monkeypatch.setattr(w,'evidence',lambda _: {'status':'retrieved','items':ratings})
+    claims = []
+    monkeypatch.setattr(w,'evidence',lambda _: {'status':'retrieved','items':[], 'claims':claims})
     def classify():
         return client.post('/api/v2/analyze',data={'mode':'news','text':'A specific claim.',
             'live_evidence':'true','save':'false'}).json()['findings']['classification']
     assert classify() == 'Insufficient evidence'
-    ratings.append({'verified_rating':'Fake'})
+    claims.append({'claim':'A specific claim.', 'verdict':'Fake'})
     assert classify() == 'Fake'
-    ratings.append({'verified_rating':'Genuine'})
-    assert classify() == 'Insufficient evidence'
+    claims[0]['verdict'] = 'Conflicting evidence'
+    assert classify() == 'Conflicting evidence'
 
 
 def test_report_search_mode_and_paging(client):
@@ -402,6 +442,9 @@ def test_history_failure_preserves_analysis(client, monkeypatch):
     report = client.post('/api/v2/analyze', data={'mode':'text','text':'short text'}).json()
     assert report['saved'] is False and report['save_warning']
     assert report['request_id'] and 'text_inference' in report['stage_ms']
+    assert report['evidence_schema_version'] == 1
+    assert report['evidence_envelopes'][0]['verdict'] == 'inconclusive'
+    assert report['evidence_envelopes'][0]['calibrated_probability'] is None
 
 def test_media_source_matches_bytes_and_modality(monkeypatch):
     import hashlib

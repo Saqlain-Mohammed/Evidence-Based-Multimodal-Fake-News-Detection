@@ -1,0 +1,39 @@
+{
+  "version": "w2v2-aasist-itw-1",
+  "qualified": false,
+  "dataset": "In-the-Wild",
+  "scope": "Distinct files. Speakers can repeat. Pretraining overlap unknown.",
+  "overall": {
+    "total": 117,
+    "decided": 116,
+    "correct": 105,
+    "false_alarms": 8,
+    "missed": 3,
+    "coverage": 0.9914529914529915,
+    "accuracy_decided": 0.9051724137931034,
+    "fpr_decided": 0.12698412698412698,
+    "recall_decided": 0.9433962264150944
+  },
+  "unseen_in_calibration": {
+    "total": 21,
+    "decided": 21,
+    "correct": 17,
+    "false_alarms": 3,
+    "missed": 1,
+    "coverage": 1.0,
+    "accuracy_decided": 0.8095238095238095,
+    "fpr_decided": 0.3,
+    "recall_decided": 0.9090909090909091
+  },
+  "seen_in_calibration": {
+    "total": 96,
+    "decided": 95,
+    "correct": 88,
+    "false_alarms": 5,
+    "missed": 2,
+    "coverage": 0.9895833333333334,
+    "accuracy_decided": 0.9263157894736842,
+    "fpr_decided": 0.09433962264150944,
+    "recall_decided": 0.9523809523809523
+  }
+}

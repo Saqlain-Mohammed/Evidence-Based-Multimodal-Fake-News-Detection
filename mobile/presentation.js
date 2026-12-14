@@ -30,6 +30,8 @@ textarea[required] { min-height:170px!important; }
 .dashboard-report .verdict .finding-value { font-size:30px; }
 .quick-take { padding:16px 0 0; border-left:0; border-top:1px solid var(--edge); }
 .dashboard-report .board-card { border-radius:18px; }
+.dashboard-report .image-facts { grid-template-columns:minmax(0,1fr); gap:10px; }
+.dashboard-report .image-facts .evidence-card { padding:14px; }
 .history-filters { display:grid; grid-template-columns:1fr; }
 .resource-heading h1 { font-size:26px; }
 .auth-workspace { display:block; border:0; border-radius:0; }

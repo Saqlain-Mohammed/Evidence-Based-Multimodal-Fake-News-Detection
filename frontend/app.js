@@ -1,15 +1,15 @@
 import './optics.js';
-import { reportPreview } from './findings.js';
+import { reportPreview } from './findings.js?v=9';
 import { $, esc, icon, icons, renderStatus, safeLink, toast } from './dom.js';
 import { auth, initAccount, renderAuthPage } from './account.js';
-import { renderReport } from './reports.js';
+import { renderReport } from './reports.js?v=9';
 
 import { submitFile } from './uploads.js';
 
 const docs = '.txt,.md,.pdf,.docx';
 const images = '.png,.jpg,.jpeg,.webp';
 const videos = '.mp4,.webm,.avi,.mov';
-const audio = '.wav,.flac,.ogg,.m4a';
+const audio = '.wav,.flac,.ogg,.m4a,.mp3';
 const uploadLimit = () => active === 'news' ? Math.max(auth.config.upload_limit_bytes || 4_000_000, auth.config.supabase ? 20_000_000 : 0) :
   auth.config.ai_upload_limit_bytes || 20_000_000;
 const uploadLabel = () => uploadLimit() === 30 * 1024 * 1024 ? '30 MB' : (uploadLimit()/1_000_000) + ' MB';
@@ -18,12 +18,12 @@ const detectors = {
     tabs:['Paste text','Article URL','Upload file','Dropbox'], accept:[docs,images,videos,audio].join(','), formats:'Text, image, video, or audio · Up to 30 MB' },
   text: { name:'Text Detector', icon:'text', description:'Check for AI writing signals and overlap with a reference.',
     tabs:['Paste text','Upload file'], accept:docs, formats:'TXT, Markdown, PDF, or DOCX · Up to 30 MB' },
-  image: { name:'Image Detector', icon:'image', description:'Inspect generation and manipulation signals.',
+  image: { name:'Image Detector', icon:'image', description:'Check an image for signs of AI generation.',
     tabs:['Upload file'], accept:images, formats:'PNG, JPG, or WEBP · Up to 30 MB' },
-  video: { name:'Video Detector', icon:'video', description:'Inspect deepfake signals and possible missing frames.',
+  video: { name:'Video Detector', icon:'video', description:'Inspect video frames and review the sampled moments.',
     tabs:['Upload file'], accept:videos, formats:'MP4, WEBM, AVI, or MOV · Up to 30 MB' },
   audio: { name:'Audio Detector', icon:'audio', description:'Check for synthetic speech, voice conversion, and edits.',
-    tabs:['Upload file'], accept:audio, formats:'WAV, FLAC, OGG, or M4A · Up to 30 MB' },
+    tabs:['Upload file'], accept:audio, formats:'MP3, WAV, FLAC, OGG or M4A · Up to 30 MB' },
 };
 const states = new Map();
 let screen = '';
@@ -191,7 +191,7 @@ function renderInputs() {
       '<p>Upload a local copy of your file to continue.</p></div>' +
       '<button type="button" class="button secondary" id="local-upload">Upload file</button></div>';
   }
-  if (!importUnavailable && active === 'news' && ['Upload file','Dropbox'].includes(state.tab))
+  if (!importUnavailable && ['news','image'].includes(active) && ['Upload file','Dropbox'].includes(state.tab))
     html += '<details ' + (state.text ? 'open' : '') + '><summary>Add context</summary>' +
       '<label class="field">Article text or caption<textarea name="text" rows="3" maxlength="50000">' +
       esc(state.text) + '</textarea></label></details>';
@@ -200,12 +200,43 @@ function renderInputs() {
       (active === 'text' ? 'Check overlap with a reference' : 'Add a comparison reference') +
       '</summary><label class="field">Reference text<textarea name="reference" maxlength="100000" rows="4">' +
       esc(state.reference) + '</textarea><small>Comparison is limited to the reference you supply.</small></label></details>';
+  if (active === 'image' && auth.config.image_web_search && auth.token)
+    html += '<label class="check-row"><input type="checkbox" id="image-web-search"><span><strong>Search for matching images online</strong><small>Send a resized copy of each selected image without metadata to Google Cloud Vision for this analysis.</small></span></label>';
+  if (active === 'video' && auth.config.video_generation) {
+    html = '<label class="field">What should we check?<select id="video-check">' +
+      '<option value="generation">AI-generated video</option>' +
+      '<option value="edits">Face manipulation and missing frames</option></select>' +
+      '<small id="video-scope"></small></label>' + html;
+  }
+  if (active === 'audio' && auth.config.voice_generation) {
+    html = '<label class="field">What should we check?<select id="audio-check">' +
+      '<option value="voice">AI-generated speech</option>' +
+      '<option value="edits">Voice conversion and edits</option></select>' +
+      '<small>Use clear speech. Music and background noise can affect detection.</small></label>' + html;
+  }
   host.innerHTML = html;
+  const speech = host.querySelector('#audio-check');
+  if (speech) {
+    speech.value = state.audioCheck || 'voice';
+    speech.onchange = () => { state.audioCheck = speech.value; };
+  }
+  const check = host.querySelector('#video-check');
+  if (check) {
+    check.value = state.videoCheck || 'generation';
+    const setScope = () => {
+      state.videoCheck = check.value;
+      $('video-scope').textContent = check.value === 'generation'
+        ? 'Samples three moments from the clip. Audio is excluded.'
+        : 'Checks facial deepfakes and possible frame deletions. Ordinary cuts can trigger this check.';
+    };
+    check.onchange = setScope;
+    setScope();
+  }
   $('run').hidden = importUnavailable;
   $('local-upload')?.addEventListener('click', () => {
     $('input-tabs').querySelector('[data-input-tab="Upload file"]').click();
   });
-  $('live-row').hidden = active !== 'news' || importUnavailable;
+  $('live-row').hidden = !['news','image'].includes(active) || importUnavailable;
   $('live').checked = state.live;
   host.querySelectorAll('input[type=url],textarea').forEach(input => {
     input.addEventListener('input', () => { state[input.name] = input.value; });
@@ -336,10 +367,16 @@ $('analysis-form').addEventListener('submit', async event => {
   }
   const form = new FormData();
   form.set('mode', key);
-  form.set('text', (['text','news'].includes(key) ? text : ''));
+  if (key === 'audio' && auth.config.voice_generation) form.set('audio_check',state.audioCheck || 'voice');
+  if (key === 'video' && auth.config.video_generation) form.set('video_check',state.videoCheck || 'generation');
+  form.set('text', (['text','news','image'].includes(key) ? text : ''));
   form.set('url', url);
   form.set('reference_text', state.reference);
-  form.set('live_evidence', String(key === 'news' && state.live));
+  form.set('live_evidence', String(['news','image'].includes(key) && state.live));
+  if (key === 'image' && $('image-web-search')?.checked) {
+    form.set('image_web_search','true');
+    $('image-web-search').checked = false;
+  }
   form.set('save', String(auth.allowed && auth.config.history_available !== false && auth.settings.save_history));
   if (dropbox) {
     form.set('dropbox_url',dropbox.link);
@@ -448,7 +485,7 @@ function renderBenchmarks(data) {
       esc(row.dataset) + '</p><p>' + esc(report?.limitations || 'Evaluation details are supplied with the trained checkpoint.') +
       '</p>' + (row.cross_domain ? '<p>Cross-domain test: ' + esc(row.cross_domain.dataset) + ' · ' +
         percent(row.cross_domain.test?.accuracy) + ' accuracy</p>' : '') + transferDetails + mediaDetails + '</div><div class="benchmark-score">' +
-      (Number.isFinite(test.accuracy) ? '<strong>' + percent(test.accuracy) + '</strong><p>Benchmark accuracy</p>' :
+      (row.status === 'disabled' ? '<p>Temporarily disabled</p>' : Number.isFinite(test.accuracy) ? '<strong>' + percent(test.accuracy) + '</strong><p>Experimental benchmark accuracy</p>' :
         row.status === 'training_required' ? '<p>Training required</p>' : '') + '</div></article>';
   }).join('');
 }

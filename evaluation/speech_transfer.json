@@ -1,0 +1,788 @@
+{
+  "scope": "Development regression only. Reused samples, first window, no qualification.",
+  "checkpoint": "837169def567cd68d94f7b5a6bd7ef55a7b64ea9cec61364944bcb66521e92d3",
+  "dataset_revision": "d8fb5a7c63609c0678442fb0193c3d21ac7c9ec0",
+  "speakers": 20,
+  "leave_one_speaker_out": {
+    "n": 72,
+    "genuine": 50,
+    "synthetic": 22,
+    "accuracy": 0.9027777777777778,
+    "false_alarms": 5,
+    "missed": 2
+  },
+  "slope": 0.9375116301582082,
+  "intercept": -3.0661360442638346,
+  "external": {
+    "n": 80,
+    "genuine": 36,
+    "synthetic": 44,
+    "accuracy": 0.6625,
+    "false_alarms": 2,
+    "missed": 25
+  },
+  "by_language": {
+    "de": {
+      "n": 16,
+      "genuine": 8,
+      "synthetic": 8,
+      "accuracy": 0.5,
+      "false_alarms": 0,
+      "missed": 8
+    },
+    "en": {
+      "n": 16,
+      "genuine": 8,
+      "synthetic": 8,
+      "accuracy": 0.6875,
+      "false_alarms": 0,
+      "missed": 5
+    },
+    "fr": {
+      "n": 16,
+      "genuine": 8,
+      "synthetic": 8,
+      "accuracy": 0.75,
+      "false_alarms": 0,
+      "missed": 4
+    },
+    "it": {
+      "n": 16,
+      "genuine": 4,
+      "synthetic": 12,
+      "accuracy": 0.6875,
+      "false_alarms": 2,
+      "missed": 3
+    },
+    "zh-CN": {
+      "n": 16,
+      "genuine": 8,
+      "synthetic": 8,
+      "accuracy": 0.6875,
+      "false_alarms": 0,
+      "missed": 5
+    }
+  },
+  "predictions": [
+    {
+      "id": "CVF_de_Bonafide_common_voice_de_38060761",
+      "language": "de",
+      "label": 0,
+      "generator": "bonafide",
+      "sha256": "63a053b89381a430aae4864efea2c87af3e1e7c32b07f1dc7b15e2f8204419d1",
+      "score": -5.912699222564697,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_de_Bonafide_common_voice_de_38060762",
+      "language": "de",
+      "label": 0,
+      "generator": "bonafide",
+      "sha256": "7a1b1bb95ca010d390d10145d9c0af25959cfa8d7bf04bf128b944cc48d35cd3",
+      "score": -5.340620040893555,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_de_Bonafide_common_voice_de_38060763",
+      "language": "de",
+      "label": 0,
+      "generator": "bonafide",
+      "sha256": "10cb4c205ec039e4fde3efa97fce4c2818bf370f7a3e0f45258bbab71dca08e2",
+      "score": -5.76453161239624,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_de_Bonafide_common_voice_de_38060764",
+      "language": "de",
+      "label": 0,
+      "generator": "bonafide",
+      "sha256": "c0547de1957038237e48660c89a4d58b63d7dd05e7146fa95128c21bd0f2da50",
+      "score": -5.610101699829102,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_de_Bonafide_common_voice_de_38376107",
+      "language": "de",
+      "label": 0,
+      "generator": "bonafide",
+      "sha256": "d726bacef3a6a90053de027525d4d87bad4f58d23434cfb2f46f449956df32d9",
+      "score": -4.563080310821533,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_de_Bonafide_common_voice_de_38376118",
+      "language": "de",
+      "label": 0,
+      "generator": "bonafide",
+      "sha256": "7d23157ed7e9043224b612a1c41160702852b2129b12bc868f4637df68f1ceb0",
+      "score": -3.2480080127716064,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_de_Bonafide_common_voice_de_38376119",
+      "language": "de",
+      "label": 0,
+      "generator": "bonafide",
+      "sha256": "01abdf8e9e770fd24668c245b8264ab71ff2e206b99b772dd76024238b3201cd",
+      "score": -3.2861344814300537,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_de_Bonafide_common_voice_de_38376120",
+      "language": "de",
+      "label": 0,
+      "generator": "bonafide",
+      "sha256": "06cc8d67680c147dc93e96a4725b68f0c11ca1d3c4973356058e866676d27155",
+      "score": -3.9202089309692383,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_de_vctk_multi_band_melgan.v2_generated_common_voice_de_38194304_Gen",
+      "language": "de",
+      "label": 1,
+      "generator": "vctk_multi_band_melgan.v2_generated",
+      "sha256": "14ebd24ac00d2958444463003f4451fc21fc83042ca5f5bb0611dbd406069b62",
+      "score": 0.07735057175159454,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_de_vctk_multi_band_melgan.v2_generated_common_voice_de_38194305_Gen",
+      "language": "de",
+      "label": 1,
+      "generator": "vctk_multi_band_melgan.v2_generated",
+      "sha256": "ed700d69bc7bba19b4ddee500966067a4dfd263f9bedd8772b780600aea78438",
+      "score": -0.5424131155014038,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_de_vctk_multi_band_melgan.v2_generated_common_voice_de_38194306_Gen",
+      "language": "de",
+      "label": 1,
+      "generator": "vctk_multi_band_melgan.v2_generated",
+      "sha256": "2293b28cdfdbc6d4dd4d7693979456954913276535fc84270557bcb6e8dce291",
+      "score": -0.27714821696281433,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_de_vctk_multi_band_melgan.v2_generated_common_voice_de_38194307_Gen",
+      "language": "de",
+      "label": 1,
+      "generator": "vctk_multi_band_melgan.v2_generated",
+      "sha256": "2c3e6c8c15244836ba081c0d52fa9166180008ce264a8b795ce4235f7ae44dfe",
+      "score": 1.3424310684204102,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_de_vctk_style_melgan.v1_generated_common_voice_de_38318094_Gen",
+      "language": "de",
+      "label": 1,
+      "generator": "vctk_style_melgan.v1_generated",
+      "sha256": "390fe1d34077a913c5491069589079c910f103294094567b129f5e4332f794e7",
+      "score": 1.2047337293624878,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_de_vctk_style_melgan.v1_generated_common_voice_de_38318095_Gen",
+      "language": "de",
+      "label": 1,
+      "generator": "vctk_style_melgan.v1_generated",
+      "sha256": "4fd022edecb945370f8f00f2f98708f877f5f257a6014acda2ee8b58679452e2",
+      "score": 1.5036245584487915,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_de_vctk_style_melgan.v1_generated_common_voice_de_38318101_Gen",
+      "language": "de",
+      "label": 1,
+      "generator": "vctk_style_melgan.v1_generated",
+      "sha256": "9d7374e8f2f7c9f41086414219db5a407ac3e5c4fdc267ed61c6d6d69fdb7d34",
+      "score": 0.0051282234489917755,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_de_vctk_style_melgan.v1_generated_common_voice_de_38318102_Gen",
+      "language": "de",
+      "label": 1,
+      "generator": "vctk_style_melgan.v1_generated",
+      "sha256": "120cec2182cd9a230fa4c9bd0c51278811ff8bd6e152cd56f38cb5a78c551621",
+      "score": 0.20705220103263855,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_en_Bonafide_common_voice_en_36730492",
+      "language": "en",
+      "label": 0,
+      "generator": "bonafide",
+      "sha256": "333ddaa02d783bbb47cab83a0cffc15800e9d2c8e6afd0409dca68c7cb13a828",
+      "score": -5.849511623382568,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_en_Bonafide_common_voice_en_36730495",
+      "language": "en",
+      "label": 0,
+      "generator": "bonafide",
+      "sha256": "5a1ba142ad0cfb6b250462051d59a6433ad4d0c231cba06ba4bbf551f12b0802",
+      "score": -5.85273551940918,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_en_Bonafide_common_voice_en_36730497",
+      "language": "en",
+      "label": 0,
+      "generator": "bonafide",
+      "sha256": "642f0ec86ffae6ae810b78e3610e473ae62d698f0c6d5f3bf01f9b8a2eefe420",
+      "score": -5.482351779937744,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_en_Bonafide_common_voice_en_36730505",
+      "language": "en",
+      "label": 0,
+      "generator": "bonafide",
+      "sha256": "eb442f5190fd99e9b359670a1d1a5a3c57e42df9ac087bae01ab697241d3b1a9",
+      "score": -4.99980354309082,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_en_Bonafide_common_voice_en_36835923",
+      "language": "en",
+      "label": 0,
+      "generator": "bonafide",
+      "sha256": "7c019fed9a250a38722404712a5408749487855ee6494c4b24afce79cea06541",
+      "score": 0.8802282810211182,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_en_Bonafide_common_voice_en_36836378",
+      "language": "en",
+      "label": 0,
+      "generator": "bonafide",
+      "sha256": "545ded4a67702c3bd00f2dd0b606c7e1ca6af0955e6a0db1dd0b8a84d5bd8c0e",
+      "score": 2.4709601402282715,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_en_Bonafide_common_voice_en_36836382",
+      "language": "en",
+      "label": 0,
+      "generator": "bonafide",
+      "sha256": "a55a2db8fef8f613952092f78964d07672aa2ff91b941f6b075c6e2434121a6d",
+      "score": 0.9592719078063965,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_en_Bonafide_common_voice_en_36836403",
+      "language": "en",
+      "label": 0,
+      "generator": "bonafide",
+      "sha256": "bcc74053f40805737be9bed40e35f190b0d1b5160bc260559519cd356c7d9019",
+      "score": 1.3534924983978271,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_en_griffin_lim_generated_common_voice_en_36969974_Gen",
+      "language": "en",
+      "label": 1,
+      "generator": "griffin_lim_generated",
+      "sha256": "fa80312ab36354b2e11e3d410df7216711e5bc938c254d5e069088ad14f10ed7",
+      "score": 5.913137435913086,
+      "prediction": 1
+    },
+    {
+      "id": "CVF_en_griffin_lim_generated_common_voice_en_36970119_Gen",
+      "language": "en",
+      "label": 1,
+      "generator": "griffin_lim_generated",
+      "sha256": "f8ed94e3393dc4fa08aed8f866250ba0d184f4a4af17ae3e4c00f5cca11f669c",
+      "score": 5.763247013092041,
+      "prediction": 1
+    },
+    {
+      "id": "CVF_en_griffin_lim_generated_common_voice_en_36970120_Gen",
+      "language": "en",
+      "label": 1,
+      "generator": "griffin_lim_generated",
+      "sha256": "2cebe9e2e48d3c3c7be888c79dd02bdf03f4d71cf040768fe24651282661ec25",
+      "score": 1.4804199934005737,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_en_griffin_lim_generated_common_voice_en_36970854_Gen",
+      "language": "en",
+      "label": 1,
+      "generator": "griffin_lim_generated",
+      "sha256": "4da2f441b84ffc3d7b086846eb16053f5535e45cca48d69e30156e4d2afa2f16",
+      "score": 0.7017825841903687,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_en_vctk_style_melgan.v1_generated_common_voice_en_35579098_Gen",
+      "language": "en",
+      "label": 1,
+      "generator": "vctk_style_melgan.v1_generated",
+      "sha256": "3649860d34a7c39f91fbd6d1c88b9ce17467f63c7271f5a658d53d762b57d934",
+      "score": -3.1686644554138184,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_en_vctk_style_melgan.v1_generated_common_voice_en_35582639_Gen",
+      "language": "en",
+      "label": 1,
+      "generator": "vctk_style_melgan.v1_generated",
+      "sha256": "99d3811843e6bf5df6fc192b128a2477059eb8c4a816ef3405213d968252a607",
+      "score": 6.086909294128418,
+      "prediction": 1
+    },
+    {
+      "id": "CVF_en_vctk_style_melgan.v1_generated_common_voice_en_35587321_Gen",
+      "language": "en",
+      "label": 1,
+      "generator": "vctk_style_melgan.v1_generated",
+      "sha256": "ecd6f4e7bd60d6620e65b80a0906d49ce02c8212e4aca1587e13c77e0bcb39c8",
+      "score": -1.5316420793533325,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_en_vctk_style_melgan.v1_generated_common_voice_en_35587601_Gen",
+      "language": "en",
+      "label": 1,
+      "generator": "vctk_style_melgan.v1_generated",
+      "sha256": "785d20930562bc7a82b6fb0052d35f5e48e7a3ec2e89ae8a15bd30f3001837a0",
+      "score": -2.910020589828491,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_fr_Bonafide_common_voice_fr_38338146",
+      "language": "fr",
+      "label": 0,
+      "generator": "bonafide",
+      "sha256": "79b0d61473494882e70f52853645524643874cb05fc7049db1f33e6acba1704a",
+      "score": -6.0088276863098145,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_fr_Bonafide_common_voice_fr_38338147",
+      "language": "fr",
+      "label": 0,
+      "generator": "bonafide",
+      "sha256": "41fed937d9025bcdd11ac2a2b4bbe48ac1ee949c5347f30a918ed7b665a1c985",
+      "score": -5.7450690269470215,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_fr_Bonafide_common_voice_fr_38338148",
+      "language": "fr",
+      "label": 0,
+      "generator": "bonafide",
+      "sha256": "a8079078332b55b4fd5cadd28138028b2b28c2f0301711cc1570c226051f808f",
+      "score": -5.439039707183838,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_fr_Bonafide_common_voice_fr_38338149",
+      "language": "fr",
+      "label": 0,
+      "generator": "bonafide",
+      "sha256": "77834cc12d786057db4540ec375a2242707480f1d8fc786d2c7481af16304a8e",
+      "score": -5.574120044708252,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_fr_Bonafide_common_voice_fr_38401792",
+      "language": "fr",
+      "label": 0,
+      "generator": "bonafide",
+      "sha256": "42d343eca780c5467d3a29aa9c47b7cfa72fd1003dcc34dc130a9dcb7455ab51",
+      "score": -4.531548023223877,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_fr_Bonafide_common_voice_fr_38401793",
+      "language": "fr",
+      "label": 0,
+      "generator": "bonafide",
+      "sha256": "350e48700bee40e239b128d9463e1a508f13e2999821951ae9fa4f3c1d6ef879",
+      "score": -0.7753645181655884,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_fr_Bonafide_common_voice_fr_38401794",
+      "language": "fr",
+      "label": 0,
+      "generator": "bonafide",
+      "sha256": "06b68cf0152e6b7ea757770d57bd0ab94f53f3462932b84cb64e7b47dfd54afc",
+      "score": -1.7290027141571045,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_fr_Bonafide_common_voice_fr_38401795",
+      "language": "fr",
+      "label": 0,
+      "generator": "bonafide",
+      "sha256": "6292d5cbef44c8946284a9b9ee4e4582ee1a2b8839ae6baa3e639a90d9ba98ac",
+      "score": -0.5870967507362366,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_fr_vctk_multi_band_melgan.v2_generated_common_voice_fr_38209230_Gen",
+      "language": "fr",
+      "label": 1,
+      "generator": "vctk_multi_band_melgan.v2_generated",
+      "sha256": "c4e4b78e7c7b38b8b070714dcb96e8703d77106ba3369e018f757d0130b28d4b",
+      "score": 0.15243665874004364,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_fr_vctk_multi_band_melgan.v2_generated_common_voice_fr_38209231_Gen",
+      "language": "fr",
+      "label": 1,
+      "generator": "vctk_multi_band_melgan.v2_generated",
+      "sha256": "4ded0e845db25e05febffdd7fcfee99773547cec9e13ae1a5162f6339c7f7f1b",
+      "score": 1.1880249977111816,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_fr_vctk_multi_band_melgan.v2_generated_common_voice_fr_38209232_Gen",
+      "language": "fr",
+      "label": 1,
+      "generator": "vctk_multi_band_melgan.v2_generated",
+      "sha256": "b2a37b7ec82ba3bd31a27d439ba237c3beefb874f739a7d91bd8c8058043e5c3",
+      "score": 0.7632547616958618,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_fr_vctk_multi_band_melgan.v2_generated_common_voice_fr_38209233_Gen",
+      "language": "fr",
+      "label": 1,
+      "generator": "vctk_multi_band_melgan.v2_generated",
+      "sha256": "e9353cacfa1830292abbeaaf82f47b8b328b8dcd5ce04dccaee3006575e7d792",
+      "score": 1.0945563316345215,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_fr_world_generated_common_voice_fr_38278903_Gen",
+      "language": "fr",
+      "label": 1,
+      "generator": "world_generated",
+      "sha256": "2a95af6dcd9e0adda0eed361d599f3158eee6f304ba280bdb772fcaefb27a13a",
+      "score": 4.231355667114258,
+      "prediction": 1
+    },
+    {
+      "id": "CVF_fr_world_generated_common_voice_fr_38278936_Gen",
+      "language": "fr",
+      "label": 1,
+      "generator": "world_generated",
+      "sha256": "b81b51bfdeb9166ecb635655ade14ebed86f07b604f6183d18ed7b1b857d4906",
+      "score": 6.08298921585083,
+      "prediction": 1
+    },
+    {
+      "id": "CVF_fr_world_generated_common_voice_fr_38278937_Gen",
+      "language": "fr",
+      "label": 1,
+      "generator": "world_generated",
+      "sha256": "b78d5d4976360023b1781723d96766152d182b2c79e0018cba2a7831b294086b",
+      "score": 6.175309658050537,
+      "prediction": 1
+    },
+    {
+      "id": "CVF_fr_world_generated_common_voice_fr_38278938_Gen",
+      "language": "fr",
+      "label": 1,
+      "generator": "world_generated",
+      "sha256": "259f708ef747bdd71eed585b9a9442aa849bdad23382fb61b38dfdb79f5325e7",
+      "score": 6.143335819244385,
+      "prediction": 1
+    },
+    {
+      "id": "CVF_it_Bonafide_common_voice_it_38398366",
+      "language": "it",
+      "label": 0,
+      "generator": "bonafide",
+      "sha256": "c6dde017aa8598aeb3197d76d19710fd649822c363556a7b39a4971efd9ddbe2",
+      "score": 2.8339381217956543,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_it_Bonafide_common_voice_it_38398367",
+      "language": "it",
+      "label": 0,
+      "generator": "bonafide",
+      "sha256": "c6265915cd1b9038dd66a456a1f3f5df133f46fba054bc316f058d788666744f",
+      "score": -0.9542679190635681,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_it_Bonafide_common_voice_it_38398368",
+      "language": "it",
+      "label": 0,
+      "generator": "bonafide",
+      "sha256": "bc90e645a47ee0438a963365c5e5a99b6a4f072809292140edcdd6ee7ca6be48",
+      "score": 6.018481254577637,
+      "prediction": 1
+    },
+    {
+      "id": "CVF_it_Bonafide_common_voice_it_38398369",
+      "language": "it",
+      "label": 0,
+      "generator": "bonafide",
+      "sha256": "13147cda672e96bd49bd9cc8f938b9498666f82c4313405a8f64a4fddd068fd9",
+      "score": 5.735811710357666,
+      "prediction": 1
+    },
+    {
+      "id": "CVF_it_griffin_lim_generated_common_voice_it_38051125_Gen",
+      "language": "it",
+      "label": 1,
+      "generator": "griffin_lim_generated",
+      "sha256": "188ecd4ff663c613ed31c798be5bb38159b3028e74a23151dc568722c63cb40e",
+      "score": 1.0935672521591187,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_it_griffin_lim_generated_common_voice_it_38051126_Gen",
+      "language": "it",
+      "label": 1,
+      "generator": "griffin_lim_generated",
+      "sha256": "805946e5428cdc7e695d5896627a098f35849f857208c335d2b65d3c86bde77b",
+      "score": 4.344698905944824,
+      "prediction": 1
+    },
+    {
+      "id": "CVF_it_griffin_lim_generated_common_voice_it_38051127_Gen",
+      "language": "it",
+      "label": 1,
+      "generator": "griffin_lim_generated",
+      "sha256": "2bce50e3b2b207a0a28b770bc1353d03a51bc837f830ebcbd83d005a621a15d5",
+      "score": 4.344390392303467,
+      "prediction": 1
+    },
+    {
+      "id": "CVF_it_griffin_lim_generated_common_voice_it_38051130_Gen",
+      "language": "it",
+      "label": 1,
+      "generator": "griffin_lim_generated",
+      "sha256": "fabd50f3abc7a5fecf42c6cdb2a5581a6f26e550a908617696a085aa4d7434db",
+      "score": 1.8413920402526855,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_it_vctk_multi_band_melgan.v2_generated_common_voice_it_38168628_Gen",
+      "language": "it",
+      "label": 1,
+      "generator": "vctk_multi_band_melgan.v2_generated",
+      "sha256": "2bd64a2b156ad733e27cacc00f06600b94514a768ccf77ca54950b3434311099",
+      "score": 3.4732260704040527,
+      "prediction": 1
+    },
+    {
+      "id": "CVF_it_vctk_multi_band_melgan.v2_generated_common_voice_it_38168637_Gen",
+      "language": "it",
+      "label": 1,
+      "generator": "vctk_multi_band_melgan.v2_generated",
+      "sha256": "5ef39e33c45f9e92820e4168026ea436677269894573e0cc69f1ee1d05919361",
+      "score": 5.622530460357666,
+      "prediction": 1
+    },
+    {
+      "id": "CVF_it_vctk_multi_band_melgan.v2_generated_common_voice_it_38168638_Gen",
+      "language": "it",
+      "label": 1,
+      "generator": "vctk_multi_band_melgan.v2_generated",
+      "sha256": "dd04f2ed8150dfaf9fb5a9475f8935fd32900848d4d7d49e26070158dd732eb0",
+      "score": 5.640127182006836,
+      "prediction": 1
+    },
+    {
+      "id": "CVF_it_vctk_multi_band_melgan.v2_generated_common_voice_it_38168640_Gen",
+      "language": "it",
+      "label": 1,
+      "generator": "vctk_multi_band_melgan.v2_generated",
+      "sha256": "d486d1b16a07f413569b147dbd39cd44f4d273f08da2eb21769e490e6b694785",
+      "score": 2.160933017730713,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_it_vctk_parallel_wavegan.v1_generated_common_voice_it_38391929_Gen",
+      "language": "it",
+      "label": 1,
+      "generator": "vctk_parallel_wavegan.v1_generated",
+      "sha256": "48bf00f28a89f3fc8ab8f7ecfea6a75d80bf02726c0779960872c53f8e4184a7",
+      "score": 4.090909004211426,
+      "prediction": 1
+    },
+    {
+      "id": "CVF_it_vctk_parallel_wavegan.v1_generated_common_voice_it_38398295_Gen",
+      "language": "it",
+      "label": 1,
+      "generator": "vctk_parallel_wavegan.v1_generated",
+      "sha256": "8cbb04131eb9ba1025d7ea525339b24cd082671a4393841f54c52786bfde83c9",
+      "score": 5.865027904510498,
+      "prediction": 1
+    },
+    {
+      "id": "CVF_it_vctk_parallel_wavegan.v1_generated_common_voice_it_38398296_Gen",
+      "language": "it",
+      "label": 1,
+      "generator": "vctk_parallel_wavegan.v1_generated",
+      "sha256": "143ab665aa83fceb855d5ef5479b270b3097a181cf84f0c0c30ba0540d1d602a",
+      "score": 6.132970333099365,
+      "prediction": 1
+    },
+    {
+      "id": "CVF_it_vctk_parallel_wavegan.v1_generated_common_voice_it_38398297_Gen",
+      "language": "it",
+      "label": 1,
+      "generator": "vctk_parallel_wavegan.v1_generated",
+      "sha256": "65b3a79d255d7ddec3e849ecf6ac5c46a0ae193744968c0459383535ad92fe4e",
+      "score": 5.98529577255249,
+      "prediction": 1
+    },
+    {
+      "id": "CVF_zh-CN_Bonafide_common_voice_zh-CN_37136195",
+      "language": "zh-CN",
+      "label": 0,
+      "generator": "bonafide",
+      "sha256": "ee6071598e511835a661ba7b3543e6a7230137df46e61924790f1025f4d0da54",
+      "score": 1.9637171030044556,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_zh-CN_Bonafide_common_voice_zh-CN_37136201",
+      "language": "zh-CN",
+      "label": 0,
+      "generator": "bonafide",
+      "sha256": "31718f6bd87fb72dc7c3305d709d4a1bd722865634020b761a49282ff1272a3f",
+      "score": 0.6017531156539917,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_zh-CN_Bonafide_common_voice_zh-CN_37136202",
+      "language": "zh-CN",
+      "label": 0,
+      "generator": "bonafide",
+      "sha256": "1a988c2d9871e91e742c4decac828d17867ae5e8a3b6491b082e0c4c025f3093",
+      "score": -0.9678029417991638,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_zh-CN_Bonafide_common_voice_zh-CN_37136203",
+      "language": "zh-CN",
+      "label": 0,
+      "generator": "bonafide",
+      "sha256": "f6bf9136dcc092fae10b18ffd80e1d9cdc0f6ef378a3bbb112362451fb5c3730",
+      "score": -2.1338813304901123,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_zh-CN_Bonafide_common_voice_zh-CN_37239275",
+      "language": "zh-CN",
+      "label": 0,
+      "generator": "bonafide",
+      "sha256": "d40d514c682a04a853bdabd594d991ad559915ab025599fd652ff791530613d8",
+      "score": -2.6041221618652344,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_zh-CN_Bonafide_common_voice_zh-CN_37239276",
+      "language": "zh-CN",
+      "label": 0,
+      "generator": "bonafide",
+      "sha256": "bc1e2c282376f990b8888f75193f5027ead8cb2b164ea0f4eda276d324558be9",
+      "score": -2.1823508739471436,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_zh-CN_Bonafide_common_voice_zh-CN_37239277",
+      "language": "zh-CN",
+      "label": 0,
+      "generator": "bonafide",
+      "sha256": "35b79415f81010e46852e93900bea5c81476093a388f2bc52e3d210738fb5746",
+      "score": -4.690181732177734,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_zh-CN_Bonafide_common_voice_zh-CN_37239278",
+      "language": "zh-CN",
+      "label": 0,
+      "generator": "bonafide",
+      "sha256": "61faec7bc4709450ea0f408220503226c17724f4ab5d388ea8e2d81197369456",
+      "score": -5.117378234863281,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_zh-CN_vctk_multi_band_melgan.v2_generated_common_voice_zh-CN_36656695_Gen",
+      "language": "zh-CN",
+      "label": 1,
+      "generator": "vctk_multi_band_melgan.v2_generated",
+      "sha256": "4206bb835c55eac0d2eaf0720ce2fb638da9655a6b3af1ae2e4938af60ab2eb4",
+      "score": 5.990147113800049,
+      "prediction": 1
+    },
+    {
+      "id": "CVF_zh-CN_vctk_multi_band_melgan.v2_generated_common_voice_zh-CN_36656696_Gen",
+      "language": "zh-CN",
+      "label": 1,
+      "generator": "vctk_multi_band_melgan.v2_generated",
+      "sha256": "adcb9e6c9f15cbbee89369cadc656a0714c94c8b744058e718b1eb06cca702a7",
+      "score": 0.3111976981163025,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_zh-CN_vctk_multi_band_melgan.v2_generated_common_voice_zh-CN_36656702_Gen",
+      "language": "zh-CN",
+      "label": 1,
+      "generator": "vctk_multi_band_melgan.v2_generated",
+      "sha256": "848be0e881b1ba678319484b1e291c3ce7dec82bc0307393c1cae4aab52dc899",
+      "score": 3.988956928253174,
+      "prediction": 1
+    },
+    {
+      "id": "CVF_zh-CN_vctk_multi_band_melgan.v2_generated_common_voice_zh-CN_36656703_Gen",
+      "language": "zh-CN",
+      "label": 1,
+      "generator": "vctk_multi_band_melgan.v2_generated",
+      "sha256": "1c2de5c483b8effe8f8bdc4756df185c39089c4e2b803664daebd1e6dc31fc35",
+      "score": 4.131898403167725,
+      "prediction": 1
+    },
+    {
+      "id": "CVF_zh-CN_vctk_style_melgan.v1_generated_common_voice_zh-CN_36915952_Gen",
+      "language": "zh-CN",
+      "label": 1,
+      "generator": "vctk_style_melgan.v1_generated",
+      "sha256": "17e261739dad9d11ab657900c5c4b9520c78e6cd4e229d29e9dddbdf3f9e4f0b",
+      "score": -1.0196096897125244,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_zh-CN_vctk_style_melgan.v1_generated_common_voice_zh-CN_36915954_Gen",
+      "language": "zh-CN",
+      "label": 1,
+      "generator": "vctk_style_melgan.v1_generated",
+      "sha256": "d00f769acc5bf5f88d9358886a599f36f2e8aa270db8587730ff6bf2e56e3638",
+      "score": 0.8817410469055176,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_zh-CN_vctk_style_melgan.v1_generated_common_voice_zh-CN_36915960_Gen",
+      "language": "zh-CN",
+      "label": 1,
+      "generator": "vctk_style_melgan.v1_generated",
+      "sha256": "9238835c290e3028aea50bdd6ed46067480dca424068b758f20e8c69a1b2576c",
+      "score": -2.6845879554748535,
+      "prediction": 0
+    },
+    {
+      "id": "CVF_zh-CN_vctk_style_melgan.v1_generated_common_voice_zh-CN_36915961_Gen",
+      "language": "zh-CN",
+      "label": 1,
+      "generator": "vctk_style_melgan.v1_generated",
+      "sha256": "45b92f6336c84250e9e9f3e01833663331d2dc301b6570771f0c69e389e9a095",
+      "score": -1.2536559104919434,
+      "prediction": 0
+    }
+  ]
+}

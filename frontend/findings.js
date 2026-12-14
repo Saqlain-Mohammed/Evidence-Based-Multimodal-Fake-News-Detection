@@ -53,12 +53,36 @@ export function findingsBoard(r, preview) {
     (badge?'<span class="board-badge">'+esc(badge)+'</span>':'')+'</header><div class="board-body">'+content+'</div></section>';
   const quick = measured.slice(0,3).map(row=>bar(row.name,row.probability)).join('') || note(primary?.explanation || 'No signal could be scored.');
   const score = primary?.probability;
-  const scoreLabel = news?'Article pattern':({image:'AI generation',text:'AI writing',audio:'Synthetic speech',video:'Deepfake signal'})[kind];
-  const banner = '<div class="verdict-banner"><section class="finding-tile verdict"><h4>'+icon('lock')+'Detection Result</h4><h2 class="finding-value">'+esc(classification)+'</h2>'+
-    note(news?'Assessment for the submitted claim.':'Assessment for the submitted '+kind+'.')+'<p class="verdict-note">'+icon('evidence')+esc(reason)+'</p></section>'+
-    '<section class="finding-tile score"><div class="probability-ring" style="--arc:'+ (Number.isFinite(score)?360*score:0)+'deg"><div>'+
-    escapeValue(pct(score)||'Unscored')+'<h4>'+esc(scoreLabel || 'Model score')+'</h4></div></div></section>'+
-    '<section class="quick-take"><h3>'+icon('confidence')+'Quick Take</h3>'+quick+'</section></div>';
+  const v53 = kind==='image' && primary?.version==='5.3' && !news;
+  const v6 = kind==='image' && primary?.version==='6' && !news;
+  const generatedVideo = !news && kind==='video' && primary?.frame_scores?.length;
+  const voice = !news && kind==='audio' && primary?.version==='w2v2-aasist-itw-1';
+  const signedAudio = voice && r.provenance?.audio_generation;
+  const mismatch = signedAudio && Number.isFinite(score) && score < primary.decision_threshold;
+  const credentialNote = signedAudio && ('Signature and file integrity checks passed. ' +
+    (signedAudio.signer_trusted ? 'Trusted signer.' : 'Signer identity unverified.'));
+  const disclosure = r.image_metadata?.ai_disclosure;
+  const uncertain = v53 && classification==='Inconclusive';
+  const scoreLabel = news?'Article pattern':v53?'V5.3 model score':({image:'AI generation',text:'AI writing',audio:'Synthetic speech',video:'Deepfake signal'})[kind];
+  const context = uncertain ? (disclosure ? 'The visual model could not determine how the image was made.' :
+    'The visual model could not distinguish a photograph from generated content.') : reason;
+  const details = v53 ? '<h3>'+icon('evidence')+(disclosure?'AI use disclosed in file':'How to read this result')+'</h3>'+
+    note(disclosure ? (disclosure.producer==='OnePlus'?'The OnePlus label':'The metadata label')+' declares AI-generated or synthesized content. This label is editable and unverified.' :
+    'The generation score measures visual patterns. The separate editing check cannot establish AI use.')+
+    '<details><summary>Experimental scores</summary>'+quick+'</details>' :
+    '<h3>'+icon('confidence')+'Experimental scores</h3>'+quick;
+  const predictionTitle = signedAudio ? 'Audio origin' : voice ? 'Speech prediction' : generatedVideo ? 'Video generation prediction' : 'V6 image prediction';
+  const predictionNote = signedAudio ? reason : v6 ? 'One visual classifier examined the submitted pixels.' : primary?.explanation;
+  const banner = v6 || generatedVideo || voice ? '<div class="verdict-banner" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))">'+
+    '<section class="finding-tile verdict"><h4>'+icon(kind)+predictionTitle+'</h4><h2 class="finding-value">'+esc(classification)+'</h2>'+
+    note(predictionNote)+'</section><section class="quick-take"><h3>'+icon('evidence')+'Source evidence</h3>'+
+    note(signedAudio?credentialNote:disclosure?'File metadata declares AI use. The label is unverified.':reference?'An exact match was found in the publisher catalog.':
+    evidence.length?'See the retrieved sources below.':'No corroborating source was retrieved.')+'</section></div>' :
+    '<div class="verdict-banner"><section class="finding-tile verdict"><h4>'+icon('lock')+'Detection Result</h4><h2 class="finding-value">'+esc(classification)+'</h2>'+
+    (v53?'':note(news?'Assessment for the submitted claim.':'Assessment for the submitted '+kind+'.'))+'<p class="verdict-note">'+icon('evidence')+esc(context)+'</p></section>'+
+    '<section class="finding-tile score"><div class="probability-ring" style="--arc:'+ (!uncertain && Number.isFinite(score)?360*score:0)+'deg"><div>'+
+    (uncertain ? escapeValue('?')+'<h4>V5.3 undecided</h4>' : escapeValue(pct(score)||'Unscored')+'<h4>'+esc(scoreLabel || 'Model score')+'</h4>')+'</div></div></section>'+
+    '<section class="quick-take">'+details+'</section></div>';
   const snapshot = mediaSnapshot(signals,passages);
   const imagePreview = kind==='image' && preview ? '<img class="inspected-image" alt="Submitted image" src="'+esc(preview)+'">' : '';
   const mediaPreview = preview && ['audio','video'].includes(kind) ? '<'+kind+' class="inspected-player" controls preload="metadata" src="'+esc(preview)+'"></'+kind+'>' : '';
@@ -69,19 +93,33 @@ export function findingsBoard(r, preview) {
   const model = binary || primary;
   const positive = model===article?'Fake-news article pattern':model?.name || 'Model class';
   const negative = model===article?'Genuine-news article pattern':({image:'Photographic',text:'Human-written',audio:'Recorded speech',video:'Original video class'})[kind];
-  const classes = Number.isFinite(model?.probability) ? [[positive,model.probability],[negative,1-model.probability]].map(([label,n])=>
+  const classes = voice && Number.isFinite(score) ? bar('Median speech score',score) +
+    note(primary.windows.filter(w=>Number.isFinite(w.probability)).length+' of '+primary.windows.length+' samples scored · 50% threshold') +
+    (signedAudio ? note('This score measures sound patterns only. The headline follows the signed declaration.') : '') :
+    generatedVideo ? bar('Median frame score', primary.model_score) +
+    note('Generation threshold · '+pct(primary.decision_threshold))+
+    note('Inspected '+primary.frame_coverage.inspected+' of '+primary.frame_coverage.total+' frames.') :
+    model?.version==='6' ? bar('V6 visual score',model.model_score)+note(model.explanation) :
+    model?.version==='5.3' && model.thresholds ?
+    bar('V5.3 generation score',model.model_score) + note('Below '+pct(model.thresholds.low)+' · Likely photographic') +
+    note('Above '+pct(model.thresholds.high)+' · Likely AI-generated') + note('Between these thresholds · Inconclusive') :
+    Number.isFinite(model?.probability) ? [[positive,model.probability],[negative,1-model.probability]].map(([label,n])=>
     '<button type="button" class="class-track" data-class-name="'+esc(label)+'" data-class-score="'+pct(n)+'" aria-pressed="false">'+bar(label,n)+'</button>').join('')+
     '<output class="class-readout" aria-live="polite"></output>' : note(model?.explanation || 'No model class comparison is available.');
   const analysis = card('analysis','AI Model Analysis','indicators',classes);
   const observations = indicators.length ? indicators.map(x=>'<li>'+esc(x)+'</li>').join('') :
     terms.length ? '<li>'+words(terms.slice(0,4))+'</li>' : '';
   const ai = card('indicators','Key AI Indicators','layers',observations?'<ul>'+observations+'</ul>':note('No specific indicator was recorded.'),indicators.length?indicators.length+' observed':'');
-  const sourceCard = card('source','Source Credibility','link',escapeValue(Number.isFinite(source.source_score)?source.source_score.toFixed(2)+' / 1':source.domain?'Unrated source':'No source URL')+
+  const sourceCard = signedAudio ? card('source','Content Credential','link',escapeValue(signedAudio.generator || 'AI generation')+note('Declared in the signed C2PA manifest.')) :
+    card('source','Source Credibility','link',escapeValue(Number.isFinite(source.source_score)?source.source_score.toFixed(2)+' / 1':source.domain?'Unrated source':'No source URL')+
     note(source.domain ? source.domain+' · '+(source.note || source.status) : 'Publisher credibility applies to a sourced claim.'));
-  const contradiction = card('contradiction','Contradiction Check','conflict',escapeValue(comparisons.length?conflicts.length+' candidate conflicts':'No comparison')+
+  const contradiction = signedAudio ? card('contradiction','Signal comparison','conflict',escapeValue(mismatch?'Signals disagree':Number.isFinite(score)?'Signals agree':'Voice unscored')+
+    note(mismatch?'The acoustic score fell below the synthetic speech threshold.':primary.explanation)) :
+    card('contradiction','Contradiction Check','conflict',escapeValue(comparisons.length?conflicts.length+' candidate conflicts':'No comparison')+
     note(conflicts[0]?.passage || (comparisons.length?comparisons.length+' passage comparisons inspected.':'No related passage or reference for comparison.')));
-  const origin = card('origin','Origin & Authenticity','lock',escapeValue(reference?'Publisher match':Number.isFinite(originality)?originality.toFixed(1)+'% relative originality':'Provenance unverified')+
-    note(reference?reference.passage:Number.isFinite(originality)?'Words outside five-word matches against your reference.':'A model score alone cannot establish origin or ownership.'));
+  const origin = signedAudio ? card('origin','Origin & Authenticity','lock',escapeValue('File integrity checked')+note(credentialNote)) :
+    card('origin','Origin & Authenticity','lock',escapeValue(reference?'Publisher match':disclosure?'AI use disclosed':Number.isFinite(originality)?originality.toFixed(1)+'% relative originality':'Provenance unverified')+
+    note(reference?reference.passage:disclosure?'Unverified XMP label. The extent of AI use is unknown.':Number.isFinite(originality)?'Words outside five-word matches against your reference.':'A model score alone cannot establish origin or ownership.'));
   const coverage = signals.length ? measured.length/signals.length : 0;
   const confidence = card('confidence','Confidence Breakdown','confidence','<div class="confidence-content"><div class="coverage-ring" style="--arc:'+360*coverage+'deg"><div><strong>'+
     measured.length+'</strong><small>Scored signals</small></div></div><ul>'+signals.map(row=>'<li><span>'+esc(row.name)+'</span><b>'+ (pct(row.probability)||'Unscored')+

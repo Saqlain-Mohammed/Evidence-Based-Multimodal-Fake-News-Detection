@@ -14,7 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, RedirectResponse, JSONResponse
 from accounts import OWNER, account_db, authenticate
 from fastapi.staticfiles import StaticFiles
-from workbench import router, registry, warm_models, direct_upload_limit
+from workbench import router, registry, warm_models, direct_upload_limit, video_generation_enabled, voice_enabled
 import cloud_accounts
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -45,6 +45,9 @@ def public_config():
         'dropbox_key': os.getenv('DROPBOX_APP_KEY', '').strip(),
         'generative_assistant': bool(os.getenv('VERITAS_ASSISTANT_MODEL', '').strip()),
         'history_available': bool(config) or not cloud_accounts.on_vercel(),
+        'image_web_search': bool(config and os.getenv('CLAIMVEN_VISION_KEY','').strip()),
+        'video_generation': video_generation_enabled(),
+        'voice_generation': voice_enabled(),
         'upload_limit_bytes': direct_upload_limit(),
         'ai_upload_limit_bytes': 20_000_000 if config else min(20_000_000, direct_upload_limit()),
     }, headers={'Cache-Control': 'no-store'})
@@ -95,7 +98,7 @@ async def browser_security_headers(request, call_next):
 
 @app.middleware('http')
 async def trace_analysis(request, call_next):
-    if request.url.path != '/api/v2/analyze' or request.method != 'POST':
+    if request.url.path not in ('/api/v2/analyze', '/api/v2/jobs') or request.method != 'POST':
         return await call_next(request)
     request.state.analysis_id = uuid.uuid4().hex
     started = time.monotonic()

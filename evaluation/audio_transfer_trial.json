@@ -1,0 +1,101 @@
+{
+  "dataset": "ASVspoof 2019 LA; hash-ordered balanced subset",
+  "calibration": 256,
+  "attack_counts": {
+    "-": 128,
+    "A07": 8,
+    "A08": 11,
+    "A09": 4,
+    "A10": 7,
+    "A11": 10,
+    "A12": 14,
+    "A13": 12,
+    "A14": 7,
+    "A15": 7,
+    "A16": 22,
+    "A17": 11,
+    "A18": 5,
+    "A19": 10
+  },
+  "baseline": {
+    "n": 256,
+    "confusion": [
+      [
+        95,
+        33
+      ],
+      [
+        24,
+        104
+      ]
+    ],
+    "accuracy": 0.77734375,
+    "precision": 0.7591240875912408,
+    "recall": 0.8125,
+    "specificity": 0.7421875,
+    "false_positive_rate": 0.2578125,
+    "false_negative_rate": 0.1875,
+    "f1": 0.7849056603773585,
+    "roc_auc": 0.8970947265625,
+    "average_precision": 0.9128642220440691,
+    "brier": 0.15580013259177855,
+    "ece_10": 0.11931296412484999,
+    "coverage_at_10_90": 0.640625,
+    "human_flag_rate_at_90": 0.078125,
+    "ai_recall_at_90": 0.6640625
+  },
+  "aasist": {
+    "n": 256,
+    "confusion": [
+      [
+        127,
+        1
+      ],
+      [
+        8,
+        120
+      ]
+    ],
+    "accuracy": 0.96484375,
+    "precision": 0.9917355371900827,
+    "recall": 0.9375,
+    "specificity": 0.9921875,
+    "false_positive_rate": 0.0078125,
+    "false_negative_rate": 0.0625,
+    "f1": 0.963855421686747,
+    "roc_auc": 0.9981689453125,
+    "average_precision": 0.9979412381802027,
+    "brier": 0.02829594663365022,
+    "ece_10": 0.04266618438893967,
+    "coverage_at_10_90": 0.91796875,
+    "human_flag_rate_at_90": 0.0078125,
+    "ai_recall_at_90": 0.8125
+  },
+  "aasist_8khz": {
+    "n": 256,
+    "confusion": [
+      [
+        127,
+        1
+      ],
+      [
+        1,
+        127
+      ]
+    ],
+    "accuracy": 0.9921875,
+    "precision": 0.9921875,
+    "recall": 0.9921875,
+    "specificity": 0.9921875,
+    "false_positive_rate": 0.0078125,
+    "false_negative_rate": 0.0078125,
+    "f1": 0.9921875,
+    "roc_auc": 0.99835205078125,
+    "average_precision": 0.9981733078026062,
+    "brier": 0.006931951139169893,
+    "ece_10": 0.009641273635826713,
+    "coverage_at_10_90": 0.97265625,
+    "human_flag_rate_at_90": 0.0078125,
+    "ai_recall_at_90": 0.9609375
+  }
+}
