@@ -1,0 +1,559 @@
+{
+  "utc": "2026-12-14T21:06:12.652216+00:00",
+  "results": [
+    {
+      "case": "mo-404440",
+      "expected": "Insufficient evidence",
+      "verdict": "Insufficient evidence",
+      "citations": 1,
+      "archive_hits": 2,
+      "references": [
+        {
+          "url": "https://www.snopes.com/fact-check/homeless-woman-frozen-baby/",
+          "relation": "Archived rating \u00b7 Mixture"
+        }
+      ],
+      "pages": 4,
+      "leads": 4,
+      "retrieval": "completed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 17.799
+    },
+    {
+      "case": "mo-105229",
+      "expected": "Fake",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 0,
+      "references": [],
+      "pages": 3,
+      "leads": 4,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 16.807
+    },
+    {
+      "case": "mo-9004",
+      "expected": "Genuine",
+      "verdict": "Insufficient evidence",
+      "citations": 1,
+      "archive_hits": 1,
+      "references": [
+        {
+          "url": "https://www.snopes.com/fact-check/trump-covid19-statements/",
+          "relation": "Archived rating \u00b7 Correct Attribution"
+        }
+      ],
+      "pages": 2,
+      "leads": 4,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 11.619
+    },
+    {
+      "case": "mo-14955",
+      "expected": "Genuine",
+      "verdict": "Mostly true",
+      "citations": 1,
+      "archive_hits": 0,
+      "references": [
+        {
+          "url": "https://www.snopes.com/fact-check/ticketmaster-class-action-free-ticket-giveaway/",
+          "relation": "Published rating \u00b7 Mostly true"
+        }
+      ],
+      "pages": 2,
+      "leads": 4,
+      "retrieval": "completed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 10.171
+    },
+    {
+      "case": "mo-6889",
+      "expected": "Genuine",
+      "verdict": "Genuine",
+      "citations": 1,
+      "archive_hits": 0,
+      "references": [
+        {
+          "url": "https://www.snopes.com/fact-check/man-punches-kangaroo-save-dog/",
+          "relation": "Published rating \u00b7 Genuine"
+        }
+      ],
+      "pages": 1,
+      "leads": 4,
+      "retrieval": "completed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 4.807
+    },
+    {
+      "case": "mo-11966",
+      "expected": "Insufficient evidence",
+      "verdict": "Insufficient evidence",
+      "citations": 1,
+      "archive_hits": 0,
+      "references": [
+        {
+          "url": "https://www.snopes.com/fact-check/surrender-car-police/",
+          "relation": "Archived rating \u00b7 Mixture"
+        }
+      ],
+      "pages": 1,
+      "leads": 1,
+      "retrieval": "completed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 3.537
+    },
+    {
+      "case": "mo-118038",
+      "expected": "Fake",
+      "verdict": "Insufficient evidence",
+      "citations": 1,
+      "archive_hits": 1,
+      "references": [
+        {
+          "url": "https://www.news-medical.net/news/20261123/COVID-19-vaccines-carry-a-higher-shoulder-injury-risk-than-flu.aspx",
+          "relation": "Contradicts"
+        }
+      ],
+      "pages": 3,
+      "leads": 4,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 2,
+      "seconds": 9.632
+    },
+    {
+      "case": "mo-110898",
+      "expected": "Insufficient evidence",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 0,
+      "references": [],
+      "pages": 0,
+      "leads": 4,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "unavailable",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 3,
+      "seconds": 6.592
+    },
+    {
+      "case": "mo-13713",
+      "expected": "Genuine",
+      "verdict": "Genuine",
+      "citations": 1,
+      "archive_hits": 0,
+      "references": [
+        {
+          "url": "https://www.snopes.com/fact-check/dc-comics-jesus-christ/",
+          "relation": "Published rating \u00b7 Genuine"
+        }
+      ],
+      "pages": 1,
+      "leads": 4,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "unavailable",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 3.727
+    },
+    {
+      "case": "mo-8761",
+      "expected": "Insufficient evidence",
+      "verdict": "Insufficient evidence",
+      "citations": 1,
+      "archive_hits": 0,
+      "references": [
+        {
+          "url": "https://www.snopes.com/fact-check/deputy-praying-scrutiny/",
+          "relation": "Archived rating \u00b7 Mixture"
+        }
+      ],
+      "pages": 1,
+      "leads": 2,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "unavailable",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 4.423
+    },
+    {
+      "case": "mo-407346",
+      "expected": "Genuine",
+      "verdict": "Mostly true",
+      "citations": 1,
+      "archive_hits": 0,
+      "references": [
+        {
+          "url": "https://www.snopes.com/fact-check/obama-tear-gas-border-migrants/",
+          "relation": "Published rating \u00b7 Mostly true"
+        }
+      ],
+      "pages": 1,
+      "leads": 2,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "unavailable",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 4.45
+    },
+    {
+      "case": "mo-2511",
+      "expected": "Insufficient evidence",
+      "verdict": "Insufficient evidence",
+      "citations": 1,
+      "archive_hits": 0,
+      "references": [
+        {
+          "url": "https://www.snopes.com/fact-check/photograph-rhino-saves-zebra/",
+          "relation": "Archived rating \u00b7 Mixture"
+        }
+      ],
+      "pages": 1,
+      "leads": 4,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "unavailable",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 3.844
+    },
+    {
+      "case": "mo-3431",
+      "expected": "Insufficient evidence",
+      "verdict": "Insufficient evidence",
+      "citations": 1,
+      "archive_hits": 1,
+      "references": [
+        {
+          "url": "https://www.snopes.com/fact-check/patrisse-cullors-topanga-house/",
+          "relation": "Archived rating \u00b7 Unproven"
+        }
+      ],
+      "pages": 3,
+      "leads": 4,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "unavailable",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 4.672
+    },
+    {
+      "case": "mo-6583",
+      "expected": "Fake",
+      "verdict": "Insufficient evidence",
+      "citations": 1,
+      "archive_hits": 2,
+      "references": [
+        {
+          "url": "https://www.snopes.com/fact-check/subway-gift-cards-55-anniversary/",
+          "relation": "Archived rating \u00b7 Scam"
+        }
+      ],
+      "pages": 3,
+      "leads": 3,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "unavailable",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 3.687
+    },
+    {
+      "case": "mo-11354",
+      "expected": "Genuine",
+      "verdict": "Genuine",
+      "citations": 1,
+      "archive_hits": 0,
+      "references": [
+        {
+          "url": "https://www.snopes.com/fact-check/bidens-photo-carters/",
+          "relation": "Published rating \u00b7 Genuine"
+        }
+      ],
+      "pages": 2,
+      "leads": 4,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "unavailable",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 5.796
+    },
+    {
+      "case": "mo-471",
+      "expected": "Insufficient evidence",
+      "verdict": "Insufficient evidence",
+      "citations": 1,
+      "archive_hits": 0,
+      "references": [
+        {
+          "url": "https://www.snopes.com/fact-check/hepatitis-c-drug-prices/",
+          "relation": "Archived rating \u00b7 Mixture"
+        }
+      ],
+      "pages": 1,
+      "leads": 1,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "unavailable",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 3.426
+    },
+    {
+      "case": "mo-103746",
+      "expected": "Insufficient evidence",
+      "verdict": "Insufficient evidence",
+      "citations": 1,
+      "archive_hits": 0,
+      "references": [
+        {
+          "url": "https://www.snopes.com/fact-check/do-police-kill-more-whites-than-black-people/",
+          "relation": "Supports"
+        }
+      ],
+      "pages": 2,
+      "leads": 4,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 10.555
+    },
+    {
+      "case": "mo-2983",
+      "expected": "Insufficient evidence",
+      "verdict": "Insufficient evidence",
+      "citations": 1,
+      "archive_hits": 3,
+      "references": [
+        {
+          "url": "https://www.snopes.com/fact-check/trump-epstein-maralago-meme/",
+          "relation": "Archived rating \u00b7 Mixture"
+        }
+      ],
+      "pages": 4,
+      "leads": 4,
+      "retrieval": "completed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 7.498
+    },
+    {
+      "case": "mo-9484",
+      "expected": "Insufficient evidence",
+      "verdict": "Insufficient evidence",
+      "citations": 1,
+      "archive_hits": 0,
+      "references": [
+        {
+          "url": "https://www.snopes.com/fact-check/congress-votes-to-sell-apache-land-to-foreign-corporation/",
+          "relation": "Archived rating \u00b7 Mixture"
+        }
+      ],
+      "pages": 1,
+      "leads": 1,
+      "retrieval": "completed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 3.776
+    }
+  ],
+  "scope": "Diagnostic subset after adding dated records and refining passage checks.",
+  "metrics": {
+    "n": 19,
+    "correct": 3,
+    "errors": 0,
+    "decided": 3,
+    "correct_over_all": 0.15789473684210525,
+    "coverage": 0.15789473684210525,
+    "accuracy_decided": 1.0,
+    "with_citations": 17,
+    "median_seconds": 4.807,
+    "p95_seconds": 17.799
+  }
+}

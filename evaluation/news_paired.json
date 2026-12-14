@@ -1,0 +1,19 @@
+{
+  "scope": "Fakeddit test titles and images, class zero vs other categories including satire. Proxy signal only. Timing includes test data loading and batched inference.",
+  "n": 1429,
+  "accuracy": 0.8117564730580826,
+  "balanced_accuracy": 0.5699714477765649,
+  "majority_baseline": 0.8019594121763471,
+  "macro_f1": 0.5775557863387347,
+  "confusion": [
+    [
+      48,
+      235
+    ],
+    [
+      34,
+      1112
+    ]
+  ],
+  "seconds": 3.766
+}

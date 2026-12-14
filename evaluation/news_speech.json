@@ -1,0 +1,37 @@
+{
+  "scope": "Word error rate on four Windows TTS clips. No numeral normalization.",
+  "word_error_rate": {
+    "first": 0.25,
+    "second": 0.09375
+  },
+  "results": [
+    {
+      "case": "dev-281",
+      "words": 11,
+      "engine": "Whisper small.en (pretrained)",
+      "first": 4,
+      "second": 0
+    },
+    {
+      "case": "dev-163",
+      "words": 17,
+      "engine": "Whisper small.en (pretrained)",
+      "first": 2,
+      "second": 1
+    },
+    {
+      "case": "dev-248",
+      "words": 16,
+      "engine": "Whisper small.en (pretrained)",
+      "first": 4,
+      "second": 3
+    },
+    {
+      "case": "dev-72",
+      "words": 20,
+      "engine": "Whisper small.en (pretrained)",
+      "first": 6,
+      "second": 2
+    }
+  ]
+}

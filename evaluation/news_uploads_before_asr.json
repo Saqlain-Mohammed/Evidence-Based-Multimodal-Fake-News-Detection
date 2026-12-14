@@ -1,0 +1,199 @@
+{
+  "utc": "2026-12-14T16:52:44.515582+00:00",
+  "scope": "Additional short AVeriTeC claims rendered as images or synthetic speech. Online lookup.",
+  "metrics": {
+    "n": 8,
+    "correct": 0,
+    "errors": 0,
+    "decided": 0,
+    "correct_over_all": 0.0,
+    "coverage": 0.0,
+    "accuracy_decided": null,
+    "with_citations": 1,
+    "median_seconds": 6.005,
+    "p95_seconds": 8.257
+  },
+  "results": [
+    {
+      "case": "dev-309",
+      "expected": "Genuine",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 0,
+      "references": [],
+      "pages": 0,
+      "leads": 4,
+      "retrieval": "retrieval_failed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "seconds": 6.126,
+      "input": "image",
+      "exact_words": true
+    },
+    {
+      "case": "dev-281",
+      "expected": "Genuine",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 0,
+      "references": [],
+      "pages": 0,
+      "leads": 0,
+      "retrieval": "completed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "seconds": 5.611,
+      "input": "audio",
+      "exact_words": false
+    },
+    {
+      "case": "dev-320",
+      "expected": "Genuine",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 0,
+      "references": [],
+      "pages": 0,
+      "leads": 4,
+      "retrieval": "retrieval_failed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "seconds": 5.884,
+      "input": "image",
+      "exact_words": true
+    },
+    {
+      "case": "dev-163",
+      "expected": "Genuine",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 1,
+      "references": [],
+      "pages": 1,
+      "leads": 1,
+      "retrieval": "completed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "seconds": 5.843,
+      "input": "audio",
+      "exact_words": false
+    },
+    {
+      "case": "dev-425",
+      "expected": "Fake",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 1,
+      "references": [],
+      "pages": 1,
+      "leads": 1,
+      "retrieval": "completed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "seconds": 6.443,
+      "input": "image",
+      "exact_words": true
+    },
+    {
+      "case": "dev-248",
+      "expected": "Fake",
+      "verdict": "Insufficient evidence",
+      "citations": 1,
+      "archive_hits": 2,
+      "references": [
+        {
+          "url": "https://fullfact.org/online/sadiq-khan-flu-jab/",
+          "relation": "Contradicts"
+        }
+      ],
+      "pages": 2,
+      "leads": 2,
+      "retrieval": "completed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "seconds": 8.257,
+      "input": "audio",
+      "exact_words": false
+    },
+    {
+      "case": "dev-325",
+      "expected": "Fake",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 1,
+      "references": [],
+      "pages": 2,
+      "leads": 4,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "seconds": 8.021,
+      "input": "image",
+      "exact_words": true
+    },
+    {
+      "case": "dev-72",
+      "expected": "Fake",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 0,
+      "references": [],
+      "pages": 0,
+      "leads": 0,
+      "retrieval": "completed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "seconds": 5.245,
+      "input": "audio",
+      "exact_words": false
+    }
+  ]
+}

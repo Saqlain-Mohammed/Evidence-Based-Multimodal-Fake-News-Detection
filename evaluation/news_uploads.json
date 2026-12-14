@@ -1,0 +1,198 @@
+{
+  "utc": "2026-12-14T16:59:41.452291+00:00",
+  "scope": "Additional short AVeriTeC claims rendered as images or synthetic speech. Online lookup.",
+  "metrics": {
+    "n": 8,
+    "correct": 0,
+    "errors": 0,
+    "decided": 0,
+    "correct_over_all": 0.0,
+    "coverage": 0.0,
+    "accuracy_decided": null,
+    "with_citations": 0,
+    "median_seconds": 14.252,
+    "p95_seconds": 18.166
+  },
+  "results": [
+    {
+      "case": "dev-309",
+      "expected": "Genuine",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 0,
+      "references": [],
+      "pages": 0,
+      "leads": 4,
+      "retrieval": "retrieval_failed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "seconds": 13.803,
+      "input": "image",
+      "exact_words": true
+    },
+    {
+      "case": "dev-281",
+      "expected": "Genuine",
+      "speech_engine": "Whisper small.en (pretrained)",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 0,
+      "references": [],
+      "pages": 0,
+      "leads": 4,
+      "retrieval": "retrieval_failed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "seconds": 13.679,
+      "input": "audio",
+      "exact_words": true
+    },
+    {
+      "case": "dev-320",
+      "expected": "Genuine",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 0,
+      "references": [],
+      "pages": 0,
+      "leads": 4,
+      "retrieval": "retrieval_failed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "seconds": 15.448,
+      "input": "image",
+      "exact_words": true
+    },
+    {
+      "case": "dev-163",
+      "expected": "Genuine",
+      "speech_engine": "Whisper small.en (pretrained)",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 1,
+      "references": [],
+      "pages": 1,
+      "leads": 1,
+      "retrieval": "completed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "seconds": 14.701,
+      "input": "audio",
+      "exact_words": false
+    },
+    {
+      "case": "dev-425",
+      "expected": "Fake",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 1,
+      "references": [],
+      "pages": 1,
+      "leads": 1,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "unavailable",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "seconds": 10.732,
+      "input": "image",
+      "exact_words": true
+    },
+    {
+      "case": "dev-248",
+      "expected": "Fake",
+      "speech_engine": "Whisper small.en (pretrained)",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 2,
+      "references": [],
+      "pages": 2,
+      "leads": 3,
+      "retrieval": "completed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "seconds": 17.428,
+      "input": "audio",
+      "exact_words": false
+    },
+    {
+      "case": "dev-325",
+      "expected": "Fake",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 1,
+      "references": [],
+      "pages": 2,
+      "leads": 4,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "seconds": 13.086,
+      "input": "image",
+      "exact_words": true
+    },
+    {
+      "case": "dev-72",
+      "expected": "Fake",
+      "speech_engine": "Whisper small.en (pretrained)",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 0,
+      "references": [],
+      "pages": 0,
+      "leads": 1,
+      "retrieval": "retrieval_failed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "seconds": 18.166,
+      "input": "audio",
+      "exact_words": false
+    }
+  ]
+}

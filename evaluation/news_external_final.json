@@ -1,0 +1,1678 @@
+{
+  "utc": "2026-12-14T21:09:06.441065+00:00",
+  "results": [
+    {
+      "case": "mo-404440",
+      "expected": "Insufficient evidence",
+      "verdict": "Insufficient evidence",
+      "citations": 1,
+      "archive_hits": 2,
+      "references": [
+        {
+          "url": "https://www.snopes.com/fact-check/homeless-woman-frozen-baby/",
+          "relation": "Archived rating \u00b7 Mixture"
+        }
+      ],
+      "pages": 4,
+      "leads": 4,
+      "retrieval": "completed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 17.799
+    },
+    {
+      "case": "mo-105229",
+      "expected": "Fake",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 0,
+      "references": [],
+      "pages": 3,
+      "leads": 4,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 16.807
+    },
+    {
+      "case": "mo-9004",
+      "expected": "Genuine",
+      "verdict": "Insufficient evidence",
+      "citations": 1,
+      "archive_hits": 1,
+      "references": [
+        {
+          "url": "https://www.snopes.com/fact-check/trump-covid19-statements/",
+          "relation": "Archived rating \u00b7 Correct Attribution"
+        }
+      ],
+      "pages": 2,
+      "leads": 4,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 11.619
+    },
+    {
+      "case": "mo-14955",
+      "expected": "Genuine",
+      "verdict": "Mostly true",
+      "citations": 1,
+      "archive_hits": 0,
+      "references": [
+        {
+          "url": "https://www.snopes.com/fact-check/ticketmaster-class-action-free-ticket-giveaway/",
+          "relation": "Published rating \u00b7 Mostly true"
+        }
+      ],
+      "pages": 2,
+      "leads": 4,
+      "retrieval": "completed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 10.171
+    },
+    {
+      "case": "mo-6889",
+      "expected": "Genuine",
+      "verdict": "Genuine",
+      "citations": 1,
+      "archive_hits": 0,
+      "references": [
+        {
+          "url": "https://www.snopes.com/fact-check/man-punches-kangaroo-save-dog/",
+          "relation": "Published rating \u00b7 Genuine"
+        }
+      ],
+      "pages": 1,
+      "leads": 4,
+      "retrieval": "completed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 4.807
+    },
+    {
+      "case": "mo-104420",
+      "expected": "Genuine",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 1,
+      "references": [],
+      "pages": 3,
+      "leads": 4,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 8.06
+    },
+    {
+      "case": "mo-112864",
+      "expected": "Fake",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 0,
+      "references": [],
+      "pages": 1,
+      "leads": 4,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 6.483
+    },
+    {
+      "case": "mo-11966",
+      "expected": "Insufficient evidence",
+      "verdict": "Insufficient evidence",
+      "citations": 1,
+      "archive_hits": 0,
+      "references": [
+        {
+          "url": "https://www.snopes.com/fact-check/surrender-car-police/",
+          "relation": "Archived rating \u00b7 Mixture"
+        }
+      ],
+      "pages": 1,
+      "leads": 1,
+      "retrieval": "completed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 3.537
+    },
+    {
+      "case": "mo-103005",
+      "expected": "Fake",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 0,
+      "references": [],
+      "pages": 0,
+      "leads": 0,
+      "retrieval": "completed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 4.025
+    },
+    {
+      "case": "mo-119704",
+      "expected": "Fake",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 1,
+      "references": [],
+      "pages": 4,
+      "leads": 4,
+      "retrieval": "completed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 2,
+      "seconds": 9.411
+    },
+    {
+      "case": "mo-112010",
+      "expected": "Fake",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 1,
+      "references": [],
+      "pages": 1,
+      "leads": 1,
+      "retrieval": "completed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 4.844
+    },
+    {
+      "case": "mo-114723",
+      "expected": "Genuine",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 0,
+      "references": [],
+      "pages": 2,
+      "leads": 4,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 8.408
+    },
+    {
+      "case": "mo-4742",
+      "expected": "Genuine",
+      "verdict": "Mostly true",
+      "citations": 1,
+      "archive_hits": 0,
+      "references": [
+        {
+          "url": "https://www.snopes.com/fact-check/honey-bees-cook-murder-hornets/",
+          "relation": "Published rating \u00b7 Mostly true"
+        }
+      ],
+      "pages": 1,
+      "leads": 4,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "unavailable",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 9.162
+    },
+    {
+      "case": "mo-100903",
+      "expected": "Genuine",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 1,
+      "references": [],
+      "pages": 2,
+      "leads": 4,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "unavailable",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 17.409
+    },
+    {
+      "case": "mo-115571",
+      "expected": "Genuine",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 0,
+      "references": [],
+      "pages": 0,
+      "leads": 0,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "unavailable",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 7.124
+    },
+    {
+      "case": "mo-111857",
+      "expected": "Fake",
+      "verdict": "Insufficient evidence",
+      "citations": 1,
+      "archive_hits": 0,
+      "references": [
+        {
+          "url": "https://www.snopes.com/fact-check/biden-shareholder-capitalism/",
+          "relation": "Supports"
+        }
+      ],
+      "pages": 1,
+      "leads": 1,
+      "retrieval": "completed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 16.186
+    },
+    {
+      "case": "mo-9720",
+      "expected": "Genuine",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 0,
+      "references": [],
+      "pages": 1,
+      "leads": 3,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "unavailable",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 10.962
+    },
+    {
+      "case": "mo-118038",
+      "expected": "Fake",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 1,
+      "references": [],
+      "pages": 2,
+      "leads": 4,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 15.134
+    },
+    {
+      "case": "mo-101285",
+      "expected": "Fake",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 0,
+      "references": [],
+      "pages": 2,
+      "leads": 4,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 7.693
+    },
+    {
+      "case": "mo-110898",
+      "expected": "Insufficient evidence",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 0,
+      "references": [],
+      "pages": 0,
+      "leads": 4,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "unavailable",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 3,
+      "seconds": 6.592
+    },
+    {
+      "case": "mo-13713",
+      "expected": "Genuine",
+      "verdict": "Genuine",
+      "citations": 1,
+      "archive_hits": 0,
+      "references": [
+        {
+          "url": "https://www.snopes.com/fact-check/dc-comics-jesus-christ/",
+          "relation": "Published rating \u00b7 Genuine"
+        }
+      ],
+      "pages": 1,
+      "leads": 4,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "unavailable",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 3.727
+    },
+    {
+      "case": "mo-110325",
+      "expected": "Fake",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 3,
+      "references": [],
+      "pages": 4,
+      "leads": 4,
+      "retrieval": "completed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 10.521
+    },
+    {
+      "case": "mo-104757",
+      "expected": "Insufficient evidence",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 2,
+      "references": [],
+      "pages": 3,
+      "leads": 4,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 6.258
+    },
+    {
+      "case": "mo-112345",
+      "expected": "Fake",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 0,
+      "references": [],
+      "pages": 2,
+      "leads": 4,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 14.271
+    },
+    {
+      "case": "mo-7597",
+      "expected": "Genuine",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 0,
+      "references": [],
+      "pages": 1,
+      "leads": 2,
+      "retrieval": "completed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 6.348
+    },
+    {
+      "case": "mo-100841",
+      "expected": "Fake",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 0,
+      "references": [],
+      "pages": 1,
+      "leads": 3,
+      "retrieval": "completed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 11.127
+    },
+    {
+      "case": "mo-8761",
+      "expected": "Insufficient evidence",
+      "verdict": "Insufficient evidence",
+      "citations": 1,
+      "archive_hits": 0,
+      "references": [
+        {
+          "url": "https://www.snopes.com/fact-check/deputy-praying-scrutiny/",
+          "relation": "Archived rating \u00b7 Mixture"
+        }
+      ],
+      "pages": 1,
+      "leads": 2,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "unavailable",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 4.423
+    },
+    {
+      "case": "mo-407346",
+      "expected": "Genuine",
+      "verdict": "Mostly true",
+      "citations": 1,
+      "archive_hits": 0,
+      "references": [
+        {
+          "url": "https://www.snopes.com/fact-check/obama-tear-gas-border-migrants/",
+          "relation": "Published rating \u00b7 Mostly true"
+        }
+      ],
+      "pages": 1,
+      "leads": 2,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "unavailable",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 4.45
+    },
+    {
+      "case": "mo-108992",
+      "expected": "Fake",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 0,
+      "references": [],
+      "pages": 1,
+      "leads": 4,
+      "retrieval": "completed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 7.939
+    },
+    {
+      "case": "mo-2511",
+      "expected": "Insufficient evidence",
+      "verdict": "Insufficient evidence",
+      "citations": 1,
+      "archive_hits": 0,
+      "references": [
+        {
+          "url": "https://www.snopes.com/fact-check/photograph-rhino-saves-zebra/",
+          "relation": "Archived rating \u00b7 Mixture"
+        }
+      ],
+      "pages": 1,
+      "leads": 4,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "unavailable",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 3.844
+    },
+    {
+      "case": "mo-107795",
+      "expected": "Genuine",
+      "verdict": "Insufficient evidence",
+      "citations": 1,
+      "archive_hits": 0,
+      "references": [
+        {
+          "url": "https://www.aol.com/articles/us-states-highest-high-school-194910000.html",
+          "relation": "Contradicts"
+        }
+      ],
+      "pages": 1,
+      "leads": 3,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 10.168
+    },
+    {
+      "case": "mo-117545",
+      "expected": "Fake",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 0,
+      "references": [],
+      "pages": 0,
+      "leads": 0,
+      "retrieval": "completed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 5.893
+    },
+    {
+      "case": "mo-8623",
+      "expected": "Insufficient evidence",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 0,
+      "references": [],
+      "pages": 1,
+      "leads": 2,
+      "retrieval": "completed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 8.194
+    },
+    {
+      "case": "mo-112797",
+      "expected": "Genuine",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 0,
+      "references": [],
+      "pages": 0,
+      "leads": 0,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "unavailable",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 3.929
+    },
+    {
+      "case": "mo-3431",
+      "expected": "Insufficient evidence",
+      "verdict": "Insufficient evidence",
+      "citations": 1,
+      "archive_hits": 1,
+      "references": [
+        {
+          "url": "https://www.snopes.com/fact-check/patrisse-cullors-topanga-house/",
+          "relation": "Archived rating \u00b7 Unproven"
+        }
+      ],
+      "pages": 3,
+      "leads": 4,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "unavailable",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 4.672
+    },
+    {
+      "case": "mo-6583",
+      "expected": "Fake",
+      "verdict": "Insufficient evidence",
+      "citations": 1,
+      "archive_hits": 2,
+      "references": [
+        {
+          "url": "https://www.snopes.com/fact-check/subway-gift-cards-55-anniversary/",
+          "relation": "Archived rating \u00b7 Scam"
+        }
+      ],
+      "pages": 3,
+      "leads": 3,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "unavailable",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 3.687
+    },
+    {
+      "case": "mo-11354",
+      "expected": "Genuine",
+      "verdict": "Genuine",
+      "citations": 1,
+      "archive_hits": 0,
+      "references": [
+        {
+          "url": "https://www.snopes.com/fact-check/bidens-photo-carters/",
+          "relation": "Published rating \u00b7 Genuine"
+        }
+      ],
+      "pages": 2,
+      "leads": 4,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "unavailable",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 5.796
+    },
+    {
+      "case": "mo-105821",
+      "expected": "Genuine",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 0,
+      "references": [],
+      "pages": 0,
+      "leads": 0,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "unavailable",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 6.085
+    },
+    {
+      "case": "mo-109134",
+      "expected": "Insufficient evidence",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 0,
+      "references": [],
+      "pages": 0,
+      "leads": 0,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "unavailable",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 4.206
+    },
+    {
+      "case": "mo-471",
+      "expected": "Insufficient evidence",
+      "verdict": "Insufficient evidence",
+      "citations": 1,
+      "archive_hits": 0,
+      "references": [
+        {
+          "url": "https://www.snopes.com/fact-check/hepatitis-c-drug-prices/",
+          "relation": "Archived rating \u00b7 Mixture"
+        }
+      ],
+      "pages": 1,
+      "leads": 1,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "unavailable",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 3.426
+    },
+    {
+      "case": "mo-102654",
+      "expected": "Fake",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 0,
+      "references": [],
+      "pages": 1,
+      "leads": 1,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "unavailable",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 6.308
+    },
+    {
+      "case": "mo-10306",
+      "expected": "Fake",
+      "verdict": "Insufficient evidence",
+      "citations": 1,
+      "archive_hits": 0,
+      "references": [
+        {
+          "url": "https://www.snopes.com/fact-check/anne-frank-flowers-quote/",
+          "relation": "Supports"
+        }
+      ],
+      "pages": 1,
+      "leads": 4,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "unavailable",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 5.875
+    },
+    {
+      "case": "mo-103746",
+      "expected": "Insufficient evidence",
+      "verdict": "Insufficient evidence",
+      "citations": 1,
+      "archive_hits": 0,
+      "references": [
+        {
+          "url": "https://www.snopes.com/fact-check/do-police-kill-more-whites-than-black-people/",
+          "relation": "Supports"
+        }
+      ],
+      "pages": 2,
+      "leads": 4,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 10.555
+    },
+    {
+      "case": "mo-2983",
+      "expected": "Insufficient evidence",
+      "verdict": "Insufficient evidence",
+      "citations": 1,
+      "archive_hits": 3,
+      "references": [
+        {
+          "url": "https://www.snopes.com/fact-check/trump-epstein-maralago-meme/",
+          "relation": "Archived rating \u00b7 Mixture"
+        }
+      ],
+      "pages": 4,
+      "leads": 4,
+      "retrieval": "completed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 7.498
+    },
+    {
+      "case": "mo-109188",
+      "expected": "Insufficient evidence",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 0,
+      "references": [],
+      "pages": 0,
+      "leads": 0,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "unavailable",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 6.235
+    },
+    {
+      "case": "mo-9484",
+      "expected": "Insufficient evidence",
+      "verdict": "Insufficient evidence",
+      "citations": 1,
+      "archive_hits": 0,
+      "references": [
+        {
+          "url": "https://www.snopes.com/fact-check/congress-votes-to-sell-apache-land-to-foreign-corporation/",
+          "relation": "Archived rating \u00b7 Mixture"
+        }
+      ],
+      "pages": 1,
+      "leads": 1,
+      "retrieval": "completed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 3.776
+    },
+    {
+      "case": "mo-10786",
+      "expected": "Insufficient evidence",
+      "verdict": "Insufficient evidence",
+      "citations": 1,
+      "archive_hits": 0,
+      "references": [
+        {
+          "url": "https://www.snopes.com/fact-check/diversity-day-the-office-cancelled/",
+          "relation": "Supports"
+        }
+      ],
+      "pages": 1,
+      "leads": 4,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "unavailable",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 4.865
+    },
+    {
+      "case": "mo-105749",
+      "expected": "Insufficient evidence",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 0,
+      "references": [],
+      "pages": 0,
+      "leads": 4,
+      "retrieval": "retrieval_failed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "unavailable",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 2,
+      "seconds": 7.155
+    },
+    {
+      "case": "dev-194",
+      "expected": "Genuine",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 0,
+      "references": [],
+      "pages": 1,
+      "leads": 4,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "unavailable",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 6.717
+    },
+    {
+      "case": "dev-144",
+      "expected": "Genuine",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 1,
+      "references": [],
+      "pages": 1,
+      "leads": 4,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "unavailable",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 8.022
+    },
+    {
+      "case": "dev-158",
+      "expected": "Genuine",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 1,
+      "references": [],
+      "pages": 1,
+      "leads": 4,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "unavailable",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 5.771
+    },
+    {
+      "case": "dev-361",
+      "expected": "Genuine",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 1,
+      "references": [],
+      "pages": 1,
+      "leads": 3,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "unavailable",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 6.071
+    },
+    {
+      "case": "dev-490",
+      "expected": "Genuine",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 2,
+      "references": [],
+      "pages": 2,
+      "leads": 4,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "unavailable",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 7.738
+    },
+    {
+      "case": "dev-235",
+      "expected": "Genuine",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 1,
+      "references": [],
+      "pages": 2,
+      "leads": 2,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "unavailable",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 6.689
+    },
+    {
+      "case": "dev-87",
+      "expected": "Genuine",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 1,
+      "references": [],
+      "pages": 3,
+      "leads": 4,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "unavailable",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 8.794
+    },
+    {
+      "case": "dev-36",
+      "expected": "Genuine",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 0,
+      "references": [],
+      "pages": 1,
+      "leads": 2,
+      "retrieval": "completed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 5.362
+    },
+    {
+      "case": "dev-272",
+      "expected": "Fake",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 2,
+      "references": [],
+      "pages": 4,
+      "leads": 4,
+      "retrieval": "completed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 9.34
+    },
+    {
+      "case": "dev-493",
+      "expected": "Fake",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 1,
+      "references": [],
+      "pages": 2,
+      "leads": 4,
+      "retrieval": "completed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 7.312
+    },
+    {
+      "case": "dev-120",
+      "expected": "Fake",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 0,
+      "references": [],
+      "pages": 0,
+      "leads": 3,
+      "retrieval": "retrieval_failed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 8.656
+    },
+    {
+      "case": "dev-112",
+      "expected": "Fake",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 0,
+      "references": [],
+      "pages": 1,
+      "leads": 4,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 5.577
+    },
+    {
+      "case": "dev-478",
+      "expected": "Fake",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 2,
+      "references": [],
+      "pages": 2,
+      "leads": 4,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 8.156
+    },
+    {
+      "case": "dev-196",
+      "expected": "Fake",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 4,
+      "references": [],
+      "pages": 4,
+      "leads": 4,
+      "retrieval": "completed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 6.575
+    },
+    {
+      "case": "dev-348",
+      "expected": "Fake",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 0,
+      "references": [],
+      "pages": 1,
+      "leads": 4,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 8.091
+    },
+    {
+      "case": "dev-24",
+      "expected": "Fake",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 0,
+      "references": [],
+      "pages": 0,
+      "leads": 4,
+      "retrieval": "retrieval_failed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Review archive": "ok",
+        "Factly": "ok",
+        "Bing News": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 4.467
+    }
+  ],
+  "replay_utc": "2026-12-14T21:06:12.652216+00:00",
+  "completion_utc": "2026-12-14T21:06:26.065387+00:00",
+  "mocheg_binary": {
+    "n": 32,
+    "correct": 3,
+    "errors": 0,
+    "decided": 3,
+    "correct_over_all": 0.09375,
+    "coverage": 0.09375,
+    "accuracy_decided": 1.0,
+    "with_citations": 11,
+    "median_seconds": 7.816,
+    "p95_seconds": 16.807
+  },
+  "averitec": {
+    "n": 16,
+    "correct": 0,
+    "errors": 0,
+    "decided": 0,
+    "correct_over_all": 0.0,
+    "coverage": 0.0,
+    "accuracy_decided": null,
+    "with_citations": 0,
+    "median_seconds": 7.014,
+    "p95_seconds": 9.34
+  },
+  "mocheg_nei": {
+    "n": 16,
+    "abstained": 16,
+    "errors": 0,
+    "with_citations": 10
+  }
+}

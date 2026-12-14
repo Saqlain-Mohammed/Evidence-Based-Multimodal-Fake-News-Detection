@@ -1,0 +1,294 @@
+{
+  "utc": "2026-12-14T16:59:45.935183+00:00",
+  "scope": "Controlled English geography statements. Local reference. Includes scoped claim verdicts.",
+  "metrics": {
+    "n": 10,
+    "correct": 10,
+    "errors": 0,
+    "decided": 10,
+    "correct_over_all": 1.0,
+    "coverage": 1.0,
+    "accuracy_decided": 1.0,
+    "with_citations": 10,
+    "median_seconds": 8.889,
+    "p95_seconds": 21.464
+  },
+  "results": [
+    {
+      "case": "image-0",
+      "expected": "Genuine",
+      "verdict": "On-screen claim · Genuine",
+      "citations": 1,
+      "archive_hits": 0,
+      "references": [
+        {
+          "url": "https://www.geonames.org/countries/FR/france.html",
+          "relation": "Supports"
+        }
+      ],
+      "pages": 0,
+      "leads": 1,
+      "retrieval": "offline",
+      "providers": {},
+      "claims": [
+        {
+          "claim": "Paris is the capital of France.",
+          "origins": [
+            "Image text"
+          ],
+          "verdict": "Genuine"
+        }
+      ],
+      "seconds": 2.412
+    },
+    {
+      "case": "image-1",
+      "expected": "Fake",
+      "verdict": "On-screen claim · Fake",
+      "citations": 1,
+      "archive_hits": 0,
+      "references": [
+        {
+          "url": "https://www.geonames.org/countries/AU/australia.html",
+          "relation": "Contradicts"
+        }
+      ],
+      "pages": 0,
+      "leads": 1,
+      "retrieval": "offline",
+      "providers": {},
+      "claims": [
+        {
+          "claim": "Sydney is the capital of Australia.",
+          "origins": [
+            "Image text"
+          ],
+          "verdict": "Fake"
+        }
+      ],
+      "seconds": 2.382
+    },
+    {
+      "case": "silent-2",
+      "expected": "Genuine",
+      "verdict": "On-screen claim · Genuine",
+      "citations": 1,
+      "archive_hits": 0,
+      "references": [
+        {
+          "url": "https://www.geonames.org/countries/JP/japan.html",
+          "relation": "Supports"
+        }
+      ],
+      "pages": 0,
+      "leads": 1,
+      "retrieval": "offline",
+      "providers": {},
+      "claims": [
+        {
+          "claim": "Tokyo is the capital of Japan.",
+          "origins": [
+            "Screen at 0s"
+          ],
+          "verdict": "Genuine"
+        }
+      ],
+      "seconds": 17.094
+    },
+    {
+      "case": "silent-3",
+      "expected": "Fake",
+      "verdict": "On-screen claim · Fake",
+      "citations": 1,
+      "archive_hits": 0,
+      "references": [
+        {
+          "url": "https://www.geonames.org/countries/CA/canada.html",
+          "relation": "Contradicts"
+        }
+      ],
+      "pages": 0,
+      "leads": 1,
+      "retrieval": "offline",
+      "providers": {},
+      "claims": [
+        {
+          "claim": "London is the capital of Canada.",
+          "origins": [
+            "Screen at 0s"
+          ],
+          "verdict": "Fake"
+        }
+      ],
+      "seconds": 20.124
+    },
+    {
+      "case": "audio-4",
+      "expected": "Genuine",
+      "speech_engine": "Whisper small.en (pretrained)",
+      "verdict": "Spoken claim · Genuine",
+      "citations": 1,
+      "archive_hits": 0,
+      "references": [
+        {
+          "url": "https://study-uk.britishcouncil.org/why-study/about-uk/uk-nations/england",
+          "relation": "Supports"
+        }
+      ],
+      "pages": 0,
+      "leads": 1,
+      "retrieval": "offline",
+      "providers": {},
+      "claims": [
+        {
+          "claim": "The capital of England is London.",
+          "origins": [
+            "Speech"
+          ],
+          "verdict": "Genuine"
+        }
+      ],
+      "seconds": 9.544
+    },
+    {
+      "case": "audio-5",
+      "expected": "Fake",
+      "speech_engine": "Whisper small.en (pretrained)",
+      "verdict": "Spoken claim · Fake",
+      "citations": 1,
+      "archive_hits": 0,
+      "references": [
+        {
+          "url": "https://www.geonames.org/countries/DE/germany.html",
+          "relation": "Contradicts"
+        }
+      ],
+      "pages": 0,
+      "leads": 1,
+      "retrieval": "offline",
+      "providers": {},
+      "claims": [
+        {
+          "claim": "Germany is in Africa.",
+          "origins": [
+            "Speech"
+          ],
+          "verdict": "Fake"
+        }
+      ],
+      "seconds": 6.504
+    },
+    {
+      "case": "spoken-video-6",
+      "expected": "Genuine",
+      "speech_engine": "Whisper small.en (pretrained)",
+      "verdict": "Spoken claim · Genuine",
+      "citations": 1,
+      "archive_hits": 0,
+      "references": [
+        {
+          "url": "https://www.geonames.org/countries/FR/france.html",
+          "relation": "Supports"
+        }
+      ],
+      "pages": 0,
+      "leads": 1,
+      "retrieval": "offline",
+      "providers": {},
+      "claims": [
+        {
+          "claim": "France is in Europe",
+          "origins": [
+            "Speech"
+          ],
+          "verdict": "Genuine"
+        }
+      ],
+      "seconds": 21.464
+    },
+    {
+      "case": "spoken-video-7",
+      "expected": "Fake",
+      "speech_engine": "Whisper small.en (pretrained)",
+      "verdict": "Spoken claim · Fake",
+      "citations": 1,
+      "archive_hits": 0,
+      "references": [
+        {
+          "url": "https://www.geonames.org/countries/CA/canada.html",
+          "relation": "Contradicts"
+        }
+      ],
+      "pages": 0,
+      "leads": 1,
+      "retrieval": "offline",
+      "providers": {},
+      "claims": [
+        {
+          "claim": "Canada is in Asia.",
+          "origins": [
+            "Speech"
+          ],
+          "verdict": "Fake"
+        }
+      ],
+      "seconds": 17.96
+    },
+    {
+      "case": "caption-and-image-8",
+      "expected": "Genuine",
+      "verdict": "Submitted claim · Genuine",
+      "citations": 1,
+      "archive_hits": 0,
+      "references": [
+        {
+          "url": "https://www.geonames.org/countries/IN/india.html",
+          "relation": "Supports"
+        }
+      ],
+      "pages": 0,
+      "leads": 1,
+      "retrieval": "offline",
+      "providers": {},
+      "claims": [
+        {
+          "claim": "New Delhi is the capital of India.",
+          "origins": [
+            "Submitted text",
+            "Image text"
+          ],
+          "verdict": "Genuine"
+        }
+      ],
+      "seconds": 8.233
+    },
+    {
+      "case": "caption-and-image-9",
+      "expected": "Fake",
+      "verdict": "Submitted claim · Fake",
+      "citations": 1,
+      "archive_hits": 0,
+      "references": [
+        {
+          "url": "https://www.geonames.org/countries/IN/india.html",
+          "relation": "Contradicts"
+        }
+      ],
+      "pages": 0,
+      "leads": 1,
+      "retrieval": "offline",
+      "providers": {},
+      "claims": [
+        {
+          "claim": "Hyderabad is the capital of India.",
+          "origins": [
+            "Submitted text",
+            "Image text"
+          ],
+          "verdict": "Fake"
+        }
+      ],
+      "seconds": 6.933
+    }
+  ]
+}

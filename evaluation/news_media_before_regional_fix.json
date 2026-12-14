@@ -1,0 +1,230 @@
+{
+  "utc": "2026-12-14T12:32:49.126225+00:00",
+  "scope": "Controlled English geography statements. Local reference. Includes scoped claim verdicts.",
+  "metrics": {
+    "n": 10,
+    "correct": 9,
+    "errors": 0,
+    "decided": 9,
+    "correct_over_all": 0.9,
+    "coverage": 0.9,
+    "accuracy_decided": 1.0,
+    "with_citations": 9,
+    "median_seconds": 3.096,
+    "p95_seconds": 16.99
+  },
+  "results": [
+    {
+      "case": "image-0",
+      "expected": "Genuine",
+      "verdict": "On-screen claim · Genuine",
+      "citations": 1,
+      "archive_hits": 0,
+      "pages": 0,
+      "leads": 1,
+      "retrieval": "offline",
+      "providers": {},
+      "claims": [
+        {
+          "claim": "Paris is the capital of France.",
+          "origins": [
+            "Image text"
+          ],
+          "verdict": "Genuine"
+        }
+      ],
+      "seconds": 3.428
+    },
+    {
+      "case": "image-1",
+      "expected": "Fake",
+      "verdict": "On-screen claim · Fake",
+      "citations": 1,
+      "archive_hits": 0,
+      "pages": 0,
+      "leads": 1,
+      "retrieval": "offline",
+      "providers": {},
+      "claims": [
+        {
+          "claim": "Sydney is the capital of Australia.",
+          "origins": [
+            "Image text"
+          ],
+          "verdict": "Fake"
+        }
+      ],
+      "seconds": 2.086
+    },
+    {
+      "case": "silent-2",
+      "expected": "Genuine",
+      "verdict": "On-screen claim · Genuine",
+      "citations": 1,
+      "archive_hits": 0,
+      "pages": 0,
+      "leads": 1,
+      "retrieval": "offline",
+      "providers": {},
+      "claims": [
+        {
+          "claim": "Tokyo is the capital of Japan.",
+          "origins": [
+            "Screen at 0s"
+          ],
+          "verdict": "Genuine"
+        }
+      ],
+      "seconds": 15.612
+    },
+    {
+      "case": "silent-3",
+      "expected": "Fake",
+      "verdict": "On-screen claim · Fake",
+      "citations": 1,
+      "archive_hits": 0,
+      "pages": 0,
+      "leads": 1,
+      "retrieval": "offline",
+      "providers": {},
+      "claims": [
+        {
+          "claim": "London is the capital of Canada.",
+          "origins": [
+            "Screen at 0s"
+          ],
+          "verdict": "Fake"
+        }
+      ],
+      "seconds": 16.99
+    },
+    {
+      "case": "audio-4",
+      "expected": "Genuine",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 0,
+      "pages": 0,
+      "leads": 1,
+      "retrieval": "offline",
+      "providers": {},
+      "claims": [
+        {
+          "claim": "the capital of england is london",
+          "origins": [
+            "Speech"
+          ],
+          "verdict": "Insufficient evidence"
+        }
+      ],
+      "seconds": 1.833
+    },
+    {
+      "case": "audio-5",
+      "expected": "Fake",
+      "verdict": "Spoken claim · Fake",
+      "citations": 1,
+      "archive_hits": 0,
+      "pages": 0,
+      "leads": 1,
+      "retrieval": "offline",
+      "providers": {},
+      "claims": [
+        {
+          "claim": "germany is in africa",
+          "origins": [
+            "Speech"
+          ],
+          "verdict": "Fake"
+        }
+      ],
+      "seconds": 1.101
+    },
+    {
+      "case": "spoken-video-6",
+      "expected": "Genuine",
+      "verdict": "Spoken claim · Genuine",
+      "citations": 1,
+      "archive_hits": 0,
+      "pages": 0,
+      "leads": 1,
+      "retrieval": "offline",
+      "providers": {},
+      "claims": [
+        {
+          "claim": "france is in europe",
+          "origins": [
+            "Speech"
+          ],
+          "verdict": "Genuine"
+        }
+      ],
+      "seconds": 12.005
+    },
+    {
+      "case": "spoken-video-7",
+      "expected": "Fake",
+      "verdict": "Spoken claim · Fake",
+      "citations": 1,
+      "archive_hits": 0,
+      "pages": 0,
+      "leads": 1,
+      "retrieval": "offline",
+      "providers": {},
+      "claims": [
+        {
+          "claim": "canada is in asia",
+          "origins": [
+            "Speech"
+          ],
+          "verdict": "Fake"
+        }
+      ],
+      "seconds": 11.946
+    },
+    {
+      "case": "caption-and-image-8",
+      "expected": "Genuine",
+      "verdict": "Submitted claim · Genuine",
+      "citations": 1,
+      "archive_hits": 0,
+      "pages": 0,
+      "leads": 1,
+      "retrieval": "offline",
+      "providers": {},
+      "claims": [
+        {
+          "claim": "New Delhi is the capital of India.",
+          "origins": [
+            "Submitted text",
+            "Image text"
+          ],
+          "verdict": "Genuine"
+        }
+      ],
+      "seconds": 2.38
+    },
+    {
+      "case": "caption-and-image-9",
+      "expected": "Fake",
+      "verdict": "Submitted claim · Fake",
+      "citations": 1,
+      "archive_hits": 0,
+      "pages": 0,
+      "leads": 1,
+      "retrieval": "offline",
+      "providers": {},
+      "claims": [
+        {
+          "claim": "Hyderabad is the capital of India.",
+          "origins": [
+            "Submitted text",
+            "Image text"
+          ],
+          "verdict": "Fake"
+        }
+      ],
+      "seconds": 2.764
+    }
+  ]
+}

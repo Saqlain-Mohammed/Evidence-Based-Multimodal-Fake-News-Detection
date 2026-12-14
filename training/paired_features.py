@@ -1,5 +1,6 @@
 """Paired title and image representation shared by training and serving."""
 import io
+import re
 import numpy as np
 from PIL import Image
 
@@ -16,3 +17,13 @@ def image_features(raw):
 def paired_features(model, titles, images):
     words = model["text"].transform(titles)
     return np.hstack((words, np.asarray(images)))
+
+
+def served_title(text):
+    return re.split(r'(?<=[.!?])\s+|\n+', text.strip(), maxsplit=1)[0][:1000]
+
+
+def paired_scores(model, titles, images):
+    features = paired_features(model, titles, images)
+    decision = model['classifier'].decision_function(features).reshape(-1, 1)
+    return model['calibration'].predict_proba(decision)[:, 1]

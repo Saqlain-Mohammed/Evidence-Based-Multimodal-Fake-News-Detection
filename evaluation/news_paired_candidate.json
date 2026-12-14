@@ -1,0 +1,31 @@
+{
+  "dataset": "Fakeddit, class 0 vs other categories including satire",
+  "qualified": false,
+  "counts": {
+    "test": 1429,
+    "val": 2381,
+    "train": 4693
+  },
+  "thresholds": {
+    "title": 0.5700000000000001,
+    "image": 0.73,
+    "joint": 0.6
+  },
+  "metrics": {
+    "title": {
+      "accuracy": 0.7795661301609517,
+      "macro_f1": 0.6713481854004079,
+      "balanced_accuracy": 0.6816195832485401
+    },
+    "image": {
+      "accuracy": 0.7382785164450665,
+      "macro_f1": 0.5880231747852417,
+      "balanced_accuracy": 0.5880231747852417
+    },
+    "joint": {
+      "accuracy": 0.8159552134359692,
+      "macro_f1": 0.6866324749836782,
+      "balanced_accuracy": 0.6737060539347184
+    }
+  }
+}

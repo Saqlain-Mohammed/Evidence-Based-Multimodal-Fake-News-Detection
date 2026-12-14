@@ -1,0 +1,354 @@
+{
+  "utc": "2026-12-14T16:59:44.686466+00:00",
+  "scope": "AVeriTeC development, 8 unique claims per binary label. Online sources can change.",
+  "metrics": {
+    "n": 16,
+    "correct": 0,
+    "errors": 0,
+    "decided": 0,
+    "correct_over_all": 0.0,
+    "coverage": 0.0,
+    "accuracy_decided": null,
+    "with_citations": 0,
+    "median_seconds": 11.841,
+    "p95_seconds": 22.488
+  },
+  "results": [
+    {
+      "case": "dev-194",
+      "expected": "Genuine",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 0,
+      "references": [],
+      "pages": 2,
+      "leads": 4,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 20.482
+    },
+    {
+      "case": "dev-144",
+      "expected": "Genuine",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 1,
+      "references": [],
+      "pages": 2,
+      "leads": 4,
+      "retrieval": "completed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 19.968
+    },
+    {
+      "case": "dev-158",
+      "expected": "Genuine",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 1,
+      "references": [],
+      "pages": 1,
+      "leads": 4,
+      "retrieval": "completed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 10.361
+    },
+    {
+      "case": "dev-361",
+      "expected": "Genuine",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 1,
+      "references": [],
+      "pages": 1,
+      "leads": 3,
+      "retrieval": "completed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 13.348
+    },
+    {
+      "case": "dev-490",
+      "expected": "Genuine",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 2,
+      "references": [],
+      "pages": 2,
+      "leads": 4,
+      "retrieval": "completed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 8.919
+    },
+    {
+      "case": "dev-235",
+      "expected": "Genuine",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 1,
+      "references": [],
+      "pages": 1,
+      "leads": 1,
+      "retrieval": "completed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 11.749
+    },
+    {
+      "case": "dev-87",
+      "expected": "Genuine",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 1,
+      "references": [],
+      "pages": 1,
+      "leads": 1,
+      "retrieval": "completed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 7.171
+    },
+    {
+      "case": "dev-36",
+      "expected": "Genuine",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 0,
+      "references": [],
+      "pages": 0,
+      "leads": 1,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "unavailable",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 7.544
+    },
+    {
+      "case": "dev-272",
+      "expected": "Fake",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 3,
+      "references": [],
+      "pages": 3,
+      "leads": 4,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "unavailable",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 11.932
+    },
+    {
+      "case": "dev-493",
+      "expected": "Fake",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 1,
+      "references": [],
+      "pages": 2,
+      "leads": 4,
+      "retrieval": "completed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 22.488
+    },
+    {
+      "case": "dev-120",
+      "expected": "Fake",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 0,
+      "references": [],
+      "pages": 0,
+      "leads": 2,
+      "retrieval": "completed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 16.614
+    },
+    {
+      "case": "dev-112",
+      "expected": "Fake",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 0,
+      "references": [],
+      "pages": 1,
+      "leads": 4,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 12.986
+    },
+    {
+      "case": "dev-478",
+      "expected": "Fake",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 2,
+      "references": [],
+      "pages": 2,
+      "leads": 4,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 17.464
+    },
+    {
+      "case": "dev-196",
+      "expected": "Fake",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 4,
+      "references": [],
+      "pages": 4,
+      "leads": 4,
+      "retrieval": "completed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 8.929
+    },
+    {
+      "case": "dev-348",
+      "expected": "Fake",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 0,
+      "references": [],
+      "pages": 1,
+      "leads": 4,
+      "retrieval": "partial",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 11.071
+    },
+    {
+      "case": "dev-24",
+      "expected": "Fake",
+      "verdict": "Insufficient evidence",
+      "citations": 0,
+      "archive_hits": 0,
+      "references": [],
+      "pages": 0,
+      "leads": 3,
+      "retrieval": "completed",
+      "providers": {
+        "Google News": "ok",
+        "FactCheck.org": "ok",
+        "Wikipedia": "ok",
+        "Publisher archives": "ok",
+        "FEVER": "ok",
+        "Indexed sources": "ok"
+      },
+      "claims": 1,
+      "seconds": 8.211
+    }
+  ]
+}

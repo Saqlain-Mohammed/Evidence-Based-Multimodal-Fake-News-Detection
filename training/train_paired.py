@@ -21,7 +21,7 @@ from training.paired_features import image_features, paired_features
 from training.train_public import metrics, normalize, save_report
 
 
-def read_splits(folder):
+def read_splits(folder, *, test_only=False):
     # Reserve test examples first, then validation; exclude repeated title, URL or image across all splits.
     seen = set()
     parts = {}
@@ -47,6 +47,8 @@ def read_splits(folder):
                     rows.append((title, image, int(record["6_way_label"]) != 0))
             if len({r[2] for r in rows}) != 2: raise ValueError(f"Missing paired classes in {split}")
             parts[split] = rows
+            if test_only:
+                break
             print(split, len(rows), flush=True)
     return parts
 

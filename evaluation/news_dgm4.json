@@ -1,0 +1,52 @@
+{
+  "scope": "DGM4 test, Washington Post original photos. Caption alteration only.",
+  "n": 3047,
+  "images": 2461,
+  "counts": {
+    "orig": 2078,
+    "text_attribute": 163,
+    "text_swap": 806
+  },
+  "majority_baseline": 0.6819822776501477,
+  "qualified": false,
+  "shipped": {
+    "accuracy": 0.34099113882507387,
+    "balanced_accuracy": 0.5080309617388316,
+    "macro_f1": 0.2874825433470005,
+    "confusion": [
+      [
+        102,
+        1976
+      ],
+      [
+        32,
+        937
+      ]
+    ],
+    "recall": {
+      "orig": 0.04908565928777671,
+      "text_attribute": 0.9386503067484663,
+      "text_swap": 0.9727047146401985
+    }
+  },
+  "experimental": {
+    "accuracy": 0.4099113882507384,
+    "balanced_accuracy": 0.5274423887380797,
+    "macro_f1": 0.3996163071857033,
+    "confusion": [
+      [
+        425,
+        1653
+      ],
+      [
+        145,
+        824
+      ]
+    ],
+    "recall": {
+      "orig": 0.20452358036573628,
+      "text_attribute": 0.8404907975460123,
+      "text_swap": 0.8523573200992556
+    }
+  }
+}
