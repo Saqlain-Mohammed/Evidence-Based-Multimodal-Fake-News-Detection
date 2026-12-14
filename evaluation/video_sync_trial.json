@@ -1,0 +1,60 @@
+{
+  "assets": {
+    "example.avi": [
+      "https://www.robots.ox.ac.uk/~vgg/software/lipsync/data/example.avi",
+      "1724121b3a50141cfc9e77c034f7de914024d015b92762ae12d3e1a7151b8621"
+    ],
+    "model.pt": [
+      "https://huggingface.co/saracen9/syncnet-v2/resolve/9c080c3c236bd986e4c43b54fc2791dfd295f9b9/syncnet_v2.model",
+      "961e8696f888fce4f3f3a6c3d5b3267cf5b343100b238e79b2659bff2c605442"
+    ]
+  },
+  "reference_offset_frames": -3,
+  "reference_distance_separation": 10.011461734771729,
+  "cases": [
+    {
+      "injected_frames": -12,
+      "relative_estimate": -12,
+      "error_frames": 0,
+      "distance_separation": 10.88936185836792
+    },
+    {
+      "injected_frames": -8,
+      "relative_estimate": -8,
+      "error_frames": 0,
+      "distance_separation": 10.170523166656494
+    },
+    {
+      "injected_frames": -4,
+      "relative_estimate": -4,
+      "error_frames": 0,
+      "distance_separation": 10.011461734771729
+    },
+    {
+      "injected_frames": 0,
+      "relative_estimate": 0,
+      "error_frames": 0,
+      "distance_separation": 10.011461734771729
+    },
+    {
+      "injected_frames": 4,
+      "relative_estimate": 4,
+      "error_frames": 0,
+      "distance_separation": 10.011461734771729
+    },
+    {
+      "injected_frames": 8,
+      "relative_estimate": 8,
+      "error_frames": 0,
+      "distance_separation": 10.011461734771729
+    },
+    {
+      "injected_frames": 12,
+      "relative_estimate": 12,
+      "error_frames": 0,
+      "distance_separation": 10.087832927703857
+    }
+  ],
+  "mean_absolute_error_frames": 0.0,
+  "scope": "Seven offsets derived from one pre-cropped speaker clip. The original file may itself have a delay. No estimates on arbitrary videos or authenticity verdicts."
+}
